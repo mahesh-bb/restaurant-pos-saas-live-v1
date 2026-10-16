@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.local
+backend/uploads/
+.vscode/sftp.json
+*.log
+*.zip

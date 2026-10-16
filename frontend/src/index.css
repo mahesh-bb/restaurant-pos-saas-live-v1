@@ -1,0 +1,87 @@
+:root{
+  --bg:#faf4ea;--card:#fffaf2;--tx:#2a1c14;--mu:#8a7360;--bd:#e8dcc8;
+  --pr:#a3271b;--pr2:#c0392b;--pt:#fff;--ok:#2f7d4f;--er:#c0392b;
+}
+:root[data-theme="dark"]{
+  --bg:#1c130d;--card:#271b13;--tx:#f2e6d8;--mu:#b09d88;--bd:#3d2c1e;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background 0.2s,color 0.2s}
+input,select{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px;width:100%;font-size:15px;color:var(--tx)}
+button{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px 16px;cursor:pointer;font-size:15px;color:var(--tx)}
+button.primary{background:linear-gradient(135deg,var(--pr2),var(--pr));color:var(--pt);border:none;font-weight:600}
+button:hover{opacity:0.9}
+
+.login-page{min-height:100vh;display:flex;align-items:center;justify-content:center}
+.login-card{background:var(--card);padding:36px;border-radius:16px;box-shadow:0 8px 30px #0002;max-width:360px;width:100%;min-height:320px}
+.login-card h1{color:var(--pr);margin:0 0 4px;font-size:24px}
+.login-card p.sub{color:var(--mu);margin:0 0 20px;font-size:14px}
+.login-card input{margin-bottom:12px}
+.login-card button{width:100%;padding:12px;margin-top:6px}
+.err-msg{color:var(--er);font-size:14px;margin-top:10px;min-height:20px}
+.demo-hint{color:var(--mu);font-size:12px;margin-top:16px;text-align:center}
+
+.app-layout{display:flex;min-height:100vh}
+.sidebar-header{display: flex;flex-direction: column;gap: 6px;padding: 14px;border-bottom: 1px solid var(--bd);}
+.sidebar{width:220px;background:var(--card);border-right:1px solid var(--bd);padding:18px 0px;display:flex;flex-direction:column}
+.sidebar h2{color:var(--pr);font-size:18px;margin:0 0 20px}
+.sidebar nav{display:flex;flex-direction:column;gap:0px;flex:1}
+.sidebar nav button{text-align:left;border-width: 1px 0;border-style: solid;background:none;padding:10px 12px;border-radius:0px;font-size:14px}
+.sidebar nav button.active{background:var(--pr);color:var(--pt)}
+.sidebar .user-info{font-size:13px;color:var(--mu);margin-bottom:10px}
+.main-content{flex:1;min-width:0;display:flex;flex-direction:column}
+.content-body{padding:24px;flex:1}
+
+.topbar{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:0px;padding:14px 20px;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+.topbar h2{margin:0;font-size:20px}
+.topbar .topbar-right{display:flex;align-items:center;gap:16px;color:var(--mu);font-size:14px}
+.topbar .topbar-right b{color:var(--tx)}
+.topbar-right select{width:auto;padding:6px 10px;font-size:13px}
+.theme-toggle{padding:6px 12px;font-size:16px;cursor:pointer}
+
+.stat-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:var(--card);border:1px solid var(--bd);border-radius:0px;padding:18px}
+.stat-card .label{color:var(--mu);font-size:13px}
+.stat-card .value{font-size:26px;font-weight:700;color:var(--pr);margin-top:4px}
+
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:0px;padding:20px;margin-bottom:20px}
+.panel h3{margin-top:0;color:var(--tx)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--bd)}
+th{color:var(--mu);font-size:13px;font-weight:600}
+
+.order-grid{display:grid;grid-template-columns:1fr 500px;gap:16px;align-items:start}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chips button{border-radius:20px;padding:6px 14px;font-size:13px}
+.chips button.on{background:var(--pr);color:var(--pt);border-color:var(--pr)}
+.prods{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.prod-card{text-align:center;padding:14px 8px;height:auto;display:flex;flex-direction:column;align-items:center;gap:4px}
+.prod-card .emoji{font-size:28px}
+.prod-card .name{font-size:13px}
+.prod-card .price{color:var(--mu);font-size:12px}
+
+.cart-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}
+.cart-row .qty-ctrl{display:flex;gap:4px;align-items:center}
+.cart-row .qty-ctrl button{padding:2px 10px;min-width:30px}
+.tot-row{display:flex;justify-content:space-between;padding:4px 0}
+.tot-row.grand{font-size:20px;font-weight:700;color:var(--pr)}
+.empty-cart{color:var(--mu);text-align:center;padding:20px}
+
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;padding:14px;z-index:999}
+.modal-box{background:#fff;border-radius:14px;padding:20px;max-width:380px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,0.3)}
+#bill{font-family:"Courier New",monospace;font-size:13px;color:#000;background:#fff}
+#bill .center{text-align:center}
+#bill hr{border:0;border-top:1px dashed #999;margin:8px 0}
+#bill .line{display:flex;justify-content:space-between;padding:2px 0}
+#bill .grand{font-size:16px;font-weight:700}
+.modal-actions{display:flex;gap:8px;margin-top:16px}
+.modal-actions button{flex:1}
+.footer{text-align:center;padding:16px;color:var(--mu);font-size:12px;border-top:1px solid var(--bd);margin-top:20px}
+.footer a{color:var(--pr);text-decoration:none}
+
+@media print{
+  body *{visibility:hidden}
+  #bill, #bill *{visibility:visible}
+  #bill{position:absolute;left:0;top:0;width:100%}
+  .modal-actions{display:none}
+}

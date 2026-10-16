@@ -1,0 +1,47 @@
+import { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useAuth } from './context/AuthContext';
+import Login from './pages/Login';
+import Order from './pages/Order';
+import Dashboard from './pages/Dashboard';
+import ManageProducts from './pages/ManageProducts';
+import Reports from './pages/Reports';
+import MyOrders from './pages/MyOrders';
+import SuperAdminLogin from './pages/SuperAdminLogin';
+import SuperAdminDashboard from './pages/SuperAdminDashboard';
+
+function ProtectedRoute({ children, adminOnly }) {
+  const { user, loading } = useAuth();
+
+  useEffect(() => {
+    const handlePageShow = (e) => {
+      if (e.persisted && !localStorage.getItem('token')) {
+        window.location.href = '/';
+      }
+    };
+    window.addEventListener('pageshow', handlePageShow);
+    return () => window.removeEventListener('pageshow', handlePageShow);
+  }, []);
+
+  if (loading) return null;
+  if (!user || !localStorage.getItem('token')) return <Navigate to="/" replace />;
+  if (adminOnly && user.role !== 'admin') return <Navigate to="/order" replace />;
+  return children;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Login />} />
+        <Route path="/dashboard" element={<ProtectedRoute adminOnly><Dashboard /></ProtectedRoute>} />
+        <Route path="/order" element={<ProtectedRoute><Order /></ProtectedRoute>} />
+        <Route path="/products" element={<ProtectedRoute adminOnly><ManageProducts /></ProtectedRoute>} />
+        <Route path="/reports" element={<ProtectedRoute adminOnly><Reports /></ProtectedRoute>} />
+        <Route path="/my-orders" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
+        <Route path="/super-admin/login" element={<SuperAdminLogin />} />
+<Route path="/super-admin/dashboard" element={<SuperAdminDashboard />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}

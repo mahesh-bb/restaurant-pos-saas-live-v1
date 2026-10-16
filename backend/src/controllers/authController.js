@@ -1,0 +1,111 @@
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
+const { masterPool, getRestaurantPool } = require('../config/db');
+const { sendOtpEmail } = require('../utils/mailer');
+
+exports.login = async (req, res, next) => {
+  try {
+    const { username, password } = req.body;
+
+    if (!username || !username.includes('_')) {
+      return res.status(401).json({ error: 'Wrong username', field: 'username' });
+    }
+
+    const restaurantCode = username.split('_').pop();
+
+    const [restRows] = await masterPool.query(
+      'SELECT * FROM restaurants WHERE code = ?', [restaurantCode]
+    );
+    const rest = restRows[0];
+
+    if (!rest) {
+      return res.status(401).json({ error: 'Wrong username', field: 'username' });
+    }
+
+    if (rest.subscription_status !== 'active') {
+      return res.status(403).json({ error: 'Subscription સમાપ્ત થયું છે, કૃપા કરી renew કરો' });
+    }
+
+    if (rest.subscription_expiry && new Date(rest.subscription_expiry) < new Date()) {
+      return res.status(403).json({ error: 'Subscription ની મુદત પૂરી થઈ ગઈ છે' });
+    }
+
+    const pool = getRestaurantPool(rest.db_name);
+    const [rows] = await pool.query('SELECT * FROM users WHERE username = ?', [username]);
+    const user = rows[0];
+
+    if (!user) return res.status(401).json({ error: 'Wrong username', field: 'username' });
+    const match = await bcrypt.compare(password, user.password_hash);
+    if (!match) return res.status(401).json({ error: 'Wrong password', field: 'password' });
+
+    const token = jwt.sign(
+      { id: user.id, restaurant: rest.code, db_name: rest.db_name, role: user.role },
+      process.env.JWT_SECRET, { expiresIn: '12h' }
+    );
+
+    res.json({
+      token,
+      user: {
+        username: user.username,
+        role: user.role,
+        restaurant_name: rest.name,
+        uses_tables: !!rest.uses_tables
+      }
+    });
+  } catch (e) { next(e); }
+};
+// Step 1: OTP generate કરી email પર મોકલવો
+exports.forgotPassword = async (req, res, next) => {
+  try {
+    const { username } = req.body;
+    if (!username) return res.status(400).json({ error: 'Username જરૂરી છે' });
+
+    const restaurantCode = username.split('_').pop();
+    const [rests] = await masterPool.query('SELECT * FROM restaurants WHERE code = ?', [restaurantCode]);
+    if (rests.length === 0) return res.status(404).json({ error: 'Restaurant ન મળ્યું' });
+    const rest = rests[0];
+
+    const pool = getRestaurantPool(rest.db_name);
+    const [users] = await pool.query('SELECT * FROM users WHERE username = ?', [username]);
+    if (users.length === 0) return res.status(404).json({ error: 'User ન મળ્યો' });
+    const user = users[0];
+
+    if (!user.email) return res.status(400).json({ error: 'આ user માટે email set નથી, admin ને contact કરો' });
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiry = new Date(Date.now() + 10 * 60 * 1000); // 10 મિનિટ
+
+    await pool.query('UPDATE users SET reset_otp = ?, reset_otp_expiry = ? WHERE id = ?', [otp, expiry, user.id]);
+    await sendOtpEmail(user.email, otp);
+
+    // email partially hide કરીને મોકલો (security)
+    const maskedEmail = user.email.replace(/(.{2})(.*)(@.*)/, '$1***$3');
+    res.json({ message: 'OTP મોકલ્યો', email: maskedEmail });
+  } catch (e) { next(e); }
+};
+
+// Step 2: OTP verify કરી નવો password set કરવો
+exports.resetPassword = async (req, res, next) => {
+  try {
+    const { username, otp, newPassword } = req.body;
+    if (!username || !otp || !newPassword) return res.status(400).json({ error: 'બધી fields ભરો' });
+
+    const restaurantCode = username.split('_').pop();
+    const [rests] = await masterPool.query('SELECT * FROM restaurants WHERE code = ?', [restaurantCode]);
+    if (rests.length === 0) return res.status(404).json({ error: 'Restaurant ન મળ્યું' });
+    const rest = rests[0];
+
+    const pool = getRestaurantPool(rest.db_name);
+    const [users] = await pool.query('SELECT * FROM users WHERE username = ?', [username]);
+    if (users.length === 0) return res.status(404).json({ error: 'User ન મળ્યો' });
+    const user = users[0];
+
+    if (!user.reset_otp || user.reset_otp !== otp) return res.status(400).json({ error: 'OTP ખોટો છે' });
+    if (new Date(user.reset_otp_expiry) < new Date()) return res.status(400).json({ error: 'OTP expire થઈ ગયો, ફરી try કરો' });
+
+    const hash = await bcrypt.hash(newPassword, 10);
+    await pool.query('UPDATE users SET password_hash = ?, reset_otp = NULL, reset_otp_expiry = NULL WHERE id = ?', [hash, user.id]);
+
+    res.json({ message: 'Password successfully reset થયો' });
+  } catch (e) { next(e); }
+};
