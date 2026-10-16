@@ -1,0 +1,5 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/inprinto/pos-backend/backend/
+    - /bin/cp -Rf backend/. $DEPLOYPATH
