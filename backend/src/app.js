@@ -11,6 +11,7 @@ const reportRoutes = require('./routes/reportRoutes');
 // const paymentRoutes = require('./routes/paymentRoutes');
 const superAdminRoutes = require('./routes/superAdminRoutes');
 
+
 const app = express();
 app.use(cors());
 app.use(express.json());

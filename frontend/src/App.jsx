@@ -9,6 +9,7 @@ import Reports from './pages/Reports';
 import MyOrders from './pages/MyOrders';
 import SuperAdminLogin from './pages/SuperAdminLogin';
 import SuperAdminDashboard from './pages/SuperAdminDashboard';
+import NotFound from './pages/NotFound';
 
 function ProtectedRoute({ children, adminOnly }) {
   const { user, loading } = useAuth();
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="/my-orders" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
         <Route path="/super-admin/login" element={<SuperAdminLogin />} />
 <Route path="/super-admin/dashboard" element={<SuperAdminDashboard />} />
+<Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );

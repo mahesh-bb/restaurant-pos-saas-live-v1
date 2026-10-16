@@ -11,7 +11,7 @@ api.interceptors.request.use(config => {
 api.interceptors.response.use(
   res => res,
   err => {
-    const isLoginCall = err.config?.url?.includes('/auth/login');
+    const isLoginCall = err.config?.url?.includes('/login');
     const status = err.response?.status;
 
     if (status === 401 && !isLoginCall) {
@@ -23,7 +23,7 @@ api.interceptors.response.use(
     if (status === 403 && !isLoginCall) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      alert(err.response?.data?.error || 'Subscription સમાપ્ત થયું છે');
+      alert(err.response?.data?.error || 'Your subscription has expired.');
       window.location.href = '/';
     }
 

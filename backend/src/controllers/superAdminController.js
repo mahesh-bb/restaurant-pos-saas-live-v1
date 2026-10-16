@@ -8,11 +8,11 @@ exports.login = async (req, res, next) => {
   try {
     const { username, password } = req.body;
     const [rows] = await masterPool.query('SELECT * FROM super_admins WHERE username = ?', [username]);
-    if (rows.length === 0) return res.status(401).json({ error: 'Username/Password ખોટો છે' });
+    if (rows.length === 0) return res.status(401).json({ error: 'fgj' });
 
     const admin = rows[0];
     const match = await bcrypt.compare(password, admin.password_hash);
-    if (!match) return res.status(401).json({ error: 'Username/Password ખોટો છે' });
+    if (!match) return res.status(401).json({ error: 'Incorrect username or password.' });
 
     const token = jwt.sign({ id: admin.id, username: admin.username, isSuperAdmin: true }, process.env.JWT_SECRET, { expiresIn: '8h' });
     res.json({ token, user: { username: admin.username, role: 'superadmin' } });
@@ -33,21 +33,21 @@ exports.updateSubscription = async (req, res, next) => {
       'UPDATE restaurants SET subscription_status = ?, subscription_expiry = ? WHERE id = ?',
       [subscription_status, subscription_expiry, req.params.id]
     );
-    res.json({ message: 'Subscription update થયું' });
+    res.json({ message: 'Subscription updated successfully.' });
   } catch (e) { next(e); }
 };
 exports.createRestaurant = async (req, res, next) => {
   try {
     const { code, name, db_name, uses_tables } = req.body;
     if (!code || !name || !db_name) {
-      return res.status(400).json({ error: 'બધી fields ભરો' });
+      return res.status(400).json({ error: 'Please fill in all fields.' });
     }
 
     const [existing] = await masterPool.query(
       'SELECT id FROM restaurants WHERE code = ? OR db_name = ?', [code, db_name]
     );
     if (existing.length > 0) {
-      return res.status(400).json({ error: 'Code અથવા DB Name પહેલેથી વપરાયેલ છે' });
+      return res.status(400).json({ error: 'The Code or Database Name is already in use.' });
     }
 
     const { adminUsername, defaultPassword } = await provisionRestaurant(db_name, code);
@@ -59,7 +59,7 @@ exports.createRestaurant = async (req, res, next) => {
     );
 
     res.json({
-      message: 'Restaurant successfully બન્યું',
+      message: 'Restaurant created successfully.',
       admin_username: adminUsername,
       admin_password: defaultPassword
     });
@@ -68,7 +68,7 @@ exports.createRestaurant = async (req, res, next) => {
 exports.restaurantOrders = async (req, res, next) => {
   try {
     const [rests] = await masterPool.query('SELECT * FROM restaurants WHERE id = ?', [req.params.id]);
-    if (rests.length === 0) return res.status(404).json({ error: 'Restaurant ન મળ્યું' });
+    if (rests.length === 0) return res.status(404).json({ error: 'Restaurant not found.' });
 
     const pool = getRestaurantPool(rests[0].db_name);
     const [rows] = await pool.query(

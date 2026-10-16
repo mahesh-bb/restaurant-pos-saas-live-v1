@@ -5,7 +5,7 @@ import DataTable from 'react-data-table-component';
 import { tableStyles } from '../dataTableStyles';
 import { formatDateTime, toISTDateString } from '../utils/dateUtils';
 
-const API_BASE = 'http://localhost:4000/api';
+const API_BASE = import.meta.env.VITE_API_URL;
 
 export default function SuperAdminDashboard() {
   const navigate = useNavigate();
@@ -48,21 +48,21 @@ export default function SuperAdminDashboard() {
       setEditId(null);
       setMsg('');
       load();
-    } catch (e) { setMsg('❌ Update ન થયું'); }
+    } catch (e) { setMsg('❌ Update failed.'); }
   };
 
   const addRestaurant = async () => {
   if (!newRest.code.trim() || !newRest.name.trim() || !newRest.db_name.trim()) {
-    setMsg('⚠️ Code, Name, DB name ભરો'); return;
+    setMsg('Please enter the Code, Name, and Database Name.'); return;
   }
   try {
     const res = await axios.post(`${API_BASE}/super-admin/restaurants`, newRest, authHeader);
     setNewRest({ code: '', name: '', db_name: '', uses_tables: true, subscription_status: 'active', subscription_expiry: '' });
     setShowAddForm(false);
     setMsg('');
-    alert(`Restaurant successfully બન્યું!\n\nLogin Username: ${res.data.admin_username}\nPassword: ${res.data.admin_password}\n\nAa details restaurant owner ne aapi do.`);
+    alert(`Restaurant successfully Created!\n\nLogin Username: ${res.data.admin_username}\nPassword: ${res.data.admin_password}\n\nPlease share these details with the restaurant owner.`);
     load();
-  } catch (e) { setMsg('❌ ' + (e.response?.data?.error || 'Add ન થયું')); }
+  } catch (e) { setMsg('❌ ' + (e.response?.data?.error || 'Failed to add.')); }
 };
 
   const logout = () => {
@@ -75,7 +75,7 @@ export default function SuperAdminDashboard() {
     const res = await axios.get(`${API_BASE}/super-admin/restaurants/${r.id}/orders`, authHeader);
     setOrdersModal({ restaurantName: r.name, orders: res.data });
   } catch (e) {
-    setMsg('❌ Orders લોડ ન થયા');
+    setMsg('❌ Failed to load orders.');
   }
 };
 const getFilteredOrders = () => {
@@ -152,21 +152,21 @@ const getFilteredOrders = () => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h3>Restaurants</h3>
           <button className="primary" onClick={() => setShowAddForm(!showAddForm)}>
-            {showAddForm ? 'Cancel' : '+ નવું Restaurant ઉમેરો'}
+            {showAddForm ? 'Cancel' : '+ Add New Restaurant'}
           </button>
         </div>
 
         {showAddForm && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '12px 0', padding: 12, border: '1px solid var(--bd)', borderRadius: 8 }}>
-            <input placeholder="Code (દા.ત. d)" value={newRest.code} onChange={e => setNewRest({ ...newRest, code: e.target.value })} style={{ width: 100 }} />
+            <input placeholder="Code (e.g., d)" value={newRest.code} onChange={e => setNewRest({ ...newRest, code: e.target.value })} style={{ width: 100 }} />
             <input placeholder="Restaurant Name" value={newRest.name} onChange={e => setNewRest({ ...newRest, name: e.target.value })} style={{ flex: 1, minWidth: 150 }} />
-            <input placeholder="DB Name (દા.ત. pos_restaurant_d)" value={newRest.db_name} onChange={e => setNewRest({ ...newRest, db_name: e.target.value })} style={{ flex: 1, minWidth: 180 }} />
+            <input placeholder="DB Name (e.g., pos_restaurant_d)" value={newRest.db_name} onChange={e => setNewRest({ ...newRest, db_name: e.target.value })} style={{ flex: 1, minWidth: 180 }} />
             <label style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               <input type="checkbox" checked={newRest.uses_tables} onChange={e => setNewRest({ ...newRest, uses_tables: e.target.checked })} />
               Tables
             </label>
             <input type="date" value={newRest.subscription_expiry} onChange={e => setNewRest({ ...newRest, subscription_expiry: e.target.value })} />
-            <button className="primary" onClick={addRestaurant}>Add કરો</button>
+            <button className="primary" onClick={addRestaurant}>Add</button>
           </div>
         )}
 
@@ -177,7 +177,7 @@ const getFilteredOrders = () => {
           highlightOnHover
           responsive
           customStyles={tableStyles}
-          noDataComponent="કોઈ restaurant નથી"
+          noDataComponent="No restaurants found."
         />
           </div>
 
@@ -189,7 +189,7 @@ const getFilteredOrders = () => {
 <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 12 }}>
   <div className="chips">
     {[
-      { key: 'all', label: 'બધા Orders' },
+      { key: 'all', label: 'All Orders' },
       { key: 'today', label: 'Today' },
       { key: 'week', label: '7 Days' },
       { key: 'month', label: '30 Days' }
@@ -201,7 +201,7 @@ const getFilteredOrders = () => {
   </div>
   <div className="chips">
     {[
-      { key: 'all', label: 'બધા' },
+      { key: 'all', label: 'All' },
       { key: 'admin', label: 'Admin' },
       { key: 'cashier', label: 'Cashier' }
     ].map(f => (
@@ -227,7 +227,7 @@ const getFilteredOrders = () => {
   highlightOnHover
   responsive
   customStyles={tableStyles}
-  noDataComponent="કોઈ order નથી"
+  noDataComponent="No orders found."
 />
             <button onClick={() => { setOrdersModal(null); setDateFilter('all'); setRoleFilter('all'); }} style={{ marginTop: 10 }}>Close</button>
           </div>
