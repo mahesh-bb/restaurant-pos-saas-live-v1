@@ -18,7 +18,7 @@ export default function Login() {
     e.preventDefault();
 
        if (!username.trim() && !password.trim()) {
-      setError('Username and password બંને ભરો');
+      setError('Please enter both username and password');
       return;
     }
     if (!username.trim()) {
@@ -37,14 +37,14 @@ export default function Login() {
       setPassword(''); // password ને memory માંથી clear કરવું
       navigate(res.data.user.role === 'admin' ? '/dashboard' : '/order', { replace: true });
     } catch (e) {
-      setError(e.response?.data?.error || 'Login નિષ્ફળ, ફરી પ્રયત્ન કરો');
+      setError(e.response?.data?.error || 'Login failed. Please try again.');
     }
   };
 
 return (
   <div className="login-page">
     <form className="login-card" onSubmit={handleLogin} noValidate>
-      <h1>🍽️ Restaurant POS</h1>
+      <h1> 🍽️ InPOS</h1>
       <input placeholder="Username" value={username} onChange={e => setUsername(e.target.value)} autoFocus />
       <div style={{ position: 'relative' }}>
         <input
@@ -64,11 +64,10 @@ return (
       <button type="submit" className="primary">Login</button>
       <p style={{ textAlign: 'center', marginTop: 8 }}>
         <span onClick={() => setShowForgot(true)} style={{ color: 'var(--pr)', cursor: 'pointer', fontSize: 13 }}>
-          Password ભૂલી ગયા?
+          Forgot your password?
         </span>
       </p>
       <p className="err-msg">{error || '\u00A0'}</p>
-      <p className="demo-hint">Demo: admin / admin123</p>
     </form>
     {showForgot && <ForgotPasswordModal onClose={() => setShowForgot(false)} />}
   </div>

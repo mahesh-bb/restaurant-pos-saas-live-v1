@@ -16,7 +16,7 @@ export default function ForgotPasswordModal({ onClose }) {
 
   const sendOtp = async (e) => {
     e.preventDefault();
-    if (!username.trim()) { setMsg('Username લખો'); return; }
+    if (!username.trim()) { setMsg('Username is required'); return; }
     setLoading(true);
     setMsg('');
     try {
@@ -25,25 +25,25 @@ export default function ForgotPasswordModal({ onClose }) {
       setStep(2);
       setMsg('');
     } catch (e) {
-      setMsg(e.response?.data?.error || 'OTP મોકલવામાં ભૂલ આવી');
+      setMsg(e.response?.data?.error || 'Failed to send OTP');
     }
     setLoading(false);
   };
 
   const resetPassword = async (e) => {
     e.preventDefault();
-    if (!otp.trim() || !newPassword || !confirmPassword) { setMsg('બધી fields ભરો'); return; }
-    if (newPassword !== confirmPassword) { setMsg('Password match નથી થતો'); return; }
-    if (newPassword.length < 4) { setMsg('Password ઓછામાં ઓછું 4 characters નો હોવો જોઈએ'); return; }
+    if (!otp.trim() || !newPassword || !confirmPassword) { setMsg('Please fill in all fields'); return; }
+    if (newPassword !== confirmPassword) { setMsg('Passwords do not match'); return; }
+    if (newPassword.length < 4) { setMsg('Password must be at least 4 characters long'); return; }
 
     setLoading(true);
     setMsg('');
     try {
       await api.post('/auth/reset-password', { username: username.trim(), otp: otp.trim(), newPassword });
-      alert('✅ Password successfully reset થયો! હવે નવા password થી login કરો.');
+      alert('Password reset successfully! Please log in with your new password');
       onClose();
     } catch (e) {
-      setMsg(e.response?.data?.error || 'Reset કરવામાં ભૂલ આવી');
+      setMsg(e.response?.data?.error || 'Failed to reset password');
     }
     setLoading(false);
   };
@@ -55,11 +55,11 @@ export default function ForgotPasswordModal({ onClose }) {
 
         {step === 1 && (
           <form onSubmit={sendOtp} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <p style={{ color: 'var(--mu)', fontSize: 14 }}>તમારો username લખો, OTP email પર મોકલવામાં આવશે.</p>
+            <p style={{ color: 'var(--mu)', fontSize: 14 }}>Enter your username. An OTP will be sent to your email.</p>
             <input placeholder="Username" value={username} onChange={e => setUsername(e.target.value)} autoFocus />
             {msg && <p style={{ color: 'var(--er)', fontSize: 13 }}>{msg}</p>}
             <button type="submit" className="primary" disabled={loading}>
-              {loading ? 'મોકલી રહ્યા છીએ...' : 'OTP મોકલો'}
+              {loading ? 'Sending...' : 'Send OTP'}
             </button>
             <button type="button" onClick={onClose}>Cancel</button>
           </form>
@@ -67,12 +67,12 @@ export default function ForgotPasswordModal({ onClose }) {
 
         {step === 2 && (
           <form onSubmit={resetPassword} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <p style={{ color: 'var(--mu)', fontSize: 14 }}>OTP <b>{maskedEmail}</b> પર મોકલ્યો છે.</p>
+            <p style={{ color: 'var(--mu)', fontSize: 14 }}>OTP <b>{maskedEmail}</b> Sent to.</p>
             <input placeholder="6-digit OTP" value={otp} onChange={e => setOtp(e.target.value)} maxLength={6} />
            <div style={{ position: 'relative' }}>
   <input
     type={showNewPassword ? 'text' : 'password'}
-    placeholder="નવો Password"
+    placeholder="New Password"
     value={newPassword}
     onChange={e => setNewPassword(e.target.value)}
     style={{ width: '100%', paddingRight: 36 }}
@@ -88,7 +88,7 @@ export default function ForgotPasswordModal({ onClose }) {
 <div style={{ position: 'relative' }}>
   <input
     type={showConfirmPassword ? 'text' : 'password'}
-    placeholder="Password ફરી લખો"
+    placeholder="Confirm Password"
     value={confirmPassword}
     onChange={e => setConfirmPassword(e.target.value)}
     style={{ width: '100%', paddingRight: 36 }}
@@ -102,9 +102,9 @@ export default function ForgotPasswordModal({ onClose }) {
 </div>
             {msg && <p style={{ color: 'var(--er)', fontSize: 13 }}>{msg}</p>}
             <button type="submit" className="primary" disabled={loading}>
-              {loading ? 'Reset થઈ રહ્યું છે...' : 'Password Reset કરો'}
+              {loading ? 'Resetting...' : 'Reset Password...'}
             </button>
-            <button type="button" onClick={() => setStep(1)}>← પાછા જાઓ</button>
+            <button type="button" onClick={() => setStep(1)}>← Go Back</button>
           </form>
         )}
       </div>
