@@ -10,7 +10,7 @@ const navItems = [
   { path: '/my-orders', label: 'મારા Orders', icon: <FaReceipt />, adminOnly: false },
 ];
 
-export default function Sidebar({ collapsed, setCollapsed }) {
+export default function Sidebar({ collapsed, setCollapsed, mobileOpen, closeMobile }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuth();
@@ -21,8 +21,12 @@ export default function Sidebar({ collapsed, setCollapsed }) {
   };
 
   return (
-    <div className="sidebar" style={{ position: 'relative', width: collapsed ? 64 : 220, transition: 'width 0.2s', overflow: 'hidden' }}>
+    <div
+      className={`sidebar${mobileOpen ? ' open' : ''}`}
+      style={{ position: 'relative', width: collapsed ? 64 : 220, transition: 'width 0.2s', overflow: 'hidden' }}
+    >
       <button
+        className="sidebar-toggle"
         onClick={() => setCollapsed(!collapsed)}
         title={collapsed ? 'Sidebar ખોલો' : 'Sidebar બંધ કરો'}
         style={{
@@ -53,7 +57,7 @@ export default function Sidebar({ collapsed, setCollapsed }) {
             <button
               key={item.path}
               className={location.pathname === item.path ? 'active' : ''}
-              onClick={() => navigate(item.path)}
+              onClick={() => { navigate(item.path); if (closeMobile) closeMobile(); }}
               title={item.label}
               style={{ display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}
             >

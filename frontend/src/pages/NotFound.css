@@ -1,0 +1,36 @@
+﻿@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+.nf-page{min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;background:#4B1E4D;color:#FFF8EC;font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.5}
+:where(.nf-page) a{color:inherit;text-decoration:none}
+.nf-header{padding:20px 24px}
+.nf-brand{display:inline-flex;align-items:center;gap:12px;min-height:44px;font-size:24px;letter-spacing:-.02em}
+.nf-brand b{font-weight:800;color:#F4A300}
+.nf-main{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:48px;padding:24px 24px 72px;max-width:1100px;margin:0 auto;width:100%;box-sizing:border-box}
+.nf-copy{flex:1 1 380px;min-width:0}
+.nf-pill{display:inline-block;background:#F4A300;color:#4B1E4D;font-size:13px;font-weight:800;letter-spacing:.14em;padding:8px 18px;border-radius:30px}
+.nf-h1{margin:20px 0 0;font-size:clamp(88px,16vw,170px);line-height:.95;font-weight:800;letter-spacing:-.04em}
+.nf-h1 span{color:#F4A300}
+.nf-h2{margin:12px 0 0;font-size:clamp(26px,4vw,38px);line-height:1.15;font-weight:800;letter-spacing:-.02em}
+.nf-text{margin:16px 0 0;font-size:18px;color:#E9D9E6;max-width:480px}
+.nf-btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.nf-btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border-radius:14px;font-size:16px;font-weight:800}
+.nf-btn-p{background:#F4A300;color:#2A1230}
+.nf-btn-s{border:2px solid #FFF8EC}
+.nf-links{margin-top:20px;display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px;font-weight:600}
+.nf-links a{display:inline-flex;align-items:center;min-height:44px;color:#F4A300}
+.nf-bill{flex:0 1 340px;min-width:260px;transform:rotate(2.5deg)}
+.nf-paper{background:#FFF8EC;color:#2A1230;padding:30px 28px 18px;font-family:'Courier New',ui-monospace,monospace;font-size:15px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.nf-title{text-align:center;font-family:'Plus Jakarta Sans',sans-serif;font-size:22px;letter-spacing:-.02em;color:#2A1230}
+.nf-title b{color:#4B1E4D;font-weight:800}
+.nf-hr{border:0;border-top:2px dashed #C9B79D;margin:14px 0}
+.nf-row{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.nf-red{color:#C0392B;font-weight:700}
+.nf-tot{font-weight:700;font-size:17px}
+.nf-tag{text-align:center;font-size:12px;letter-spacing:.18em;color:#7A5A78;margin-top:6px}
+.nf-edge{display:block;height:18px;margin:18px -28px -18px;width:calc(100% + 56px)}
+@media (max-width:640px){
+  .nf-header{padding:16px}
+  .nf-main{padding:16px 16px 56px;gap:32px}
+  .nf-text{font-size:16px}
+  .nf-btns .nf-btn{flex:1 1 100%}
+  .nf-bill{transform:rotate(1.5deg)}
+}

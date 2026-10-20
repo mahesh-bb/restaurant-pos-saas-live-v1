@@ -85,3 +85,60 @@ th{color:var(--mu);font-size:13px;font-weight:600}
   #bill{position:absolute;left:0;top:0;width:100%}
   .modal-actions{display:none}
 }
+
+/* ===== Responsive ===== */
+img{max-width:100%}
+.menu-btn{display:none}
+.sidebar-backdrop{display:none}
+
+/* Tablet */
+@media (max-width:1024px){
+  .content-body{padding:16px}
+  .order-grid{grid-template-columns:1fr 340px}
+  .topbar{padding:12px 14px}
+}
+
+/* Small tablet / Mobile */
+@media (max-width:768px){
+  /* Sidebar -> drawer */
+  .sidebar{position:fixed !important;top:0;left:0;bottom:0;width:250px !important;
+    transform:translateX(-100%);transition:transform .25s !important;
+    z-index:1000;overflow-y:auto !important;box-shadow:4px 0 24px #0004}
+  .sidebar.open{transform:translateX(0)}
+  .sidebar-toggle{display:none !important}
+  .sidebar-backdrop{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999}
+  .menu-btn{display:flex;position:fixed;top:10px;left:10px;z-index:900;width:40px;height:40px;
+    padding:0;align-items:center;justify-content:center;border-radius:10px;
+    box-shadow:0 2px 8px #0003;font-size:18px}
+
+  .content-body{padding:12px}
+  .topbar{padding:10px 12px 10px 60px;margin-bottom:12px}
+  .topbar h2{font-size:17px}
+  .topbar .topbar-right{gap:8px;flex-wrap:wrap;font-size:13px}
+
+  .stat-cards{grid-template-columns:repeat(2,1fr);gap:10px}
+  .stat-card{padding:12px}
+  .stat-card .value{font-size:20px}
+
+  .panel{padding:12px;overflow-x:auto}
+  th,td{padding:8px;white-space:nowrap;font-size:13px}
+
+  .order-grid{grid-template-columns:1fr}
+  .prods{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+
+  input,select{font-size:16px}              /* iOS zoom band */
+  button{min-height:40px}
+  .modal-box{max-width:100%;padding:16px}
+  .modal-actions{flex-wrap:wrap}
+
+  .login-page{padding:14px}
+  .login-card{padding:24px}
+}
+
+/* Nana phone */
+@media (max-width:480px){
+  .stat-cards{grid-template-columns:1fr 1fr}
+  .topbar .topbar-right{width:100%;justify-content:space-between}
+  .prods{grid-template-columns:repeat(2,1fr)}
+  .chips button{padding:6px 10px;font-size:12px}
+}

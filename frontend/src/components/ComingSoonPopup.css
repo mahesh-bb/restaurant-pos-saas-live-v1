@@ -1,0 +1,18 @@
+.sp-overlay{position:fixed;inset:0;z-index:9999;background:rgba(42,18,48,.72);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.sp-box{position:relative;width:100%;max-width:480px;max-height:100%;overflow:auto;background:#4B1E4D;color:#FFF8EC;border-radius:28px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+.sp-x{position:absolute;top:14px;right:14px;width:44px;height:44px;padding:0;border-radius:22px;border:0;background:rgba(255,248,236,.15);color:#FFF8EC;font-size:26px;line-height:1;cursor:pointer}
+.sp-body{padding:48px 32px 40px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.sp-tag{background:#F4A300;color:#4B1E4D;font-size:13px;font-weight:800;letter-spacing:.14em;padding:8px 20px;border-radius:30px}
+.sp-title{margin:0;font-size:40px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.sp-title span{color:#F4A300}
+.sp-text{margin:0;font-size:18px;line-height:1.5;color:#E9D9E6}
+.sp-slogan{font-size:13px;font-weight:700;letter-spacing:.18em;color:#F4A300}
+.sp-cta{margin-top:6px;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border-radius:14px;background:#F4A300;color:#2A1230;font-size:16px;font-weight:800;text-decoration:none}
+.sp-mail{color:#FFF8EC;font-size:15px;font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.sp-edge{display:block}
+
+@media (max-width:480px){
+  .sp-body{padding:44px 20px 32px}
+  .sp-title{font-size:32px}
+  .sp-text{font-size:16px}
+}

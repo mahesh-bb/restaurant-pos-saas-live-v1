@@ -33,7 +33,7 @@ export default function Order() {
 
   const IMG_BASE = import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '');
 
-  const usesTables = !!user?.uses_tables; // restaurant-level setting (pos_master.restaurants.uses_tables)
+  const usesTables = !!user?.uses_tables; // restaurant-level setting (inprinto_pos_master.restaurants.uses_tables)
 
   useEffect(() => {
     api.get('/products').then(res => setProducts(res.data)).catch(() => setMsg('Products લોડ ન થયા'));
