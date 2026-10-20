@@ -4,7 +4,7 @@ const masterPool = mysql.createPool({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
-  database: process.env.MASTER_DB_NAME || 'pos_master',
+  database: process.env.MASTER_DB_NAME || 'inprinto_pos_master',
   timezone: '+05:30',
   waitForConnections: true,
   connectionLimit: 10

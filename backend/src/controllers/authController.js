@@ -5,13 +5,18 @@ const { sendOtpEmail } = require('../utils/mailer');
 
 exports.login = async (req, res, next) => {
   try {
-    const { username, password } = req.body;
+    const { password, restaurant_code } = req.body;
+    let username = (req.body.username || '').trim();
+    const wrongUser = () => res.status(401).json({ error: 'Wrong username', field: 'username' });
 
-    if (!username || !username.includes('_')) {
-      return res.status(401).json({ error: 'Wrong username', field: 'username' });
+    // Code kaadho: URL mathi (restaurant_a -> a) ke username mathi (admin_a -> a)
+    let restaurantCode;
+    if (restaurant_code) {
+      restaurantCode = String(restaurant_code).trim().split('_').pop();
+    } else {
+      if (!username.includes('_')) return wrongUser();
+      restaurantCode = username.split('_').pop();
     }
-
-    const restaurantCode = username.split('_').pop();
 
     const [restRows] = await masterPool.query(
       'SELECT * FROM restaurants WHERE code = ?', [restaurantCode]
@@ -19,7 +24,9 @@ exports.login = async (req, res, next) => {
     const rest = restRows[0];
 
     if (!rest) {
-      return res.status(401).json({ error: 'Wrong username', field: 'username' });
+      return restaurant_code
+        ? res.status(404).json({ error: 'Restaurant not found' })
+        : wrongUser();
     }
 
     if (rest.subscription_status !== 'active') {
@@ -30,11 +37,19 @@ exports.login = async (req, res, next) => {
       return res.status(403).json({ error: 'Your subscription has expired.' });
     }
 
+    // URL thi login hoy to "admin" ne "admin_a" banavo
+    if (restaurant_code && username && !username.endsWith('_' + rest.code)) {
+      username = `${username}_${rest.code}`;
+    }
+    if (!username) return wrongUser();
+
     const pool = getRestaurantPool(rest.db_name);
-    const [rows] = await pool.query('SELECT * FROM users WHERE username = ?', [username]);
+    const [rows] = await pool.query('SELECT * FROM users WHERE BINARY username = ?', [username]);
     const user = rows[0];
 
-    if (!user) return res.status(401).json({ error: 'Wrong username', field: 'username' });
+    if (!user) return wrongUser();
+    if (!password) return res.status(401).json({ error: 'Wrong password', field: 'password' });
+
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) return res.status(401).json({ error: 'Wrong password', field: 'password' });
 
@@ -52,6 +67,16 @@ exports.login = async (req, res, next) => {
         uses_tables: !!rest.uses_tables
       }
     });
+  } catch (e) { next(e); }
+};
+
+// Public: URL na restaurant code thi naam aapo (login page mate)
+exports.restaurantInfo = async (req, res, next) => {
+  try {
+    const code = String(req.params.slug || '').trim().split('_').pop();
+    const [rows] = await masterPool.query('SELECT code, name FROM restaurants WHERE code = ?', [code]);
+    if (rows.length === 0) return res.status(404).json({ error: 'Restaurant not found' });
+    res.json({ code: rows[0].code, name: rows[0].name });
   } catch (e) { next(e); }
 };
 // Step 1: OTP generate કરી email પર મોકલવો
