@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /super-admin/
+Disallow: /dashboard
+Disallow: /order
+Disallow: /products
+Disallow: /reports
+Disallow: /my-orders
+Disallow: /thank-you
+Disallow: /*/login
+Sitemap: https://inprintorder.com/sitemap.xml
