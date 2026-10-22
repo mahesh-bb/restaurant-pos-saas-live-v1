@@ -1,6 +1,6 @@
 :root{
-  --bg:#faf4ea;--card:#fffaf2;--tx:#2a1c14;--mu:#8a7360;--bd:#e8dcc8;
-  --pr:#a3271b;--pr2:#c0392b;--pt:#fff;--ok:#2f7d4f;--er:#c0392b;
+  --bg:#eee;--card:#fff;--tx:#2a1c14;--mu:#8a7360;--bd:#e8dcc8;
+  --pr:#4B1E4D;--pr2:#4B1E4D;--pt:#fff;--ok:#2f7d4f;--er:#c0392b;
 }
 :root[data-theme="dark"]{
   --bg:#1c130d;--card:#271b13;--tx:#f2e6d8;--mu:#b09d88;--bd:#3d2c1e;

@@ -18,8 +18,8 @@ exports.sendOtpEmail = async (to, otp) => {
         <h2>🍽️ Restaurant POS</h2>
         <p>તમારો password reset OTP:</p>
         <h1 style="letter-spacing: 4px; color: #a3271b;">${otp}</h1>
-        <p>આ OTP <b>10 મિનિટ</b> માટે જ valid છે.</p>
-        <p style="color: #888; font-size: 12px;">જો તમે આ request નથી કરી, તો આ email ignore કરો.</p>
+        <p>This OTP is valid for <b>10 minutes</b> only.</p>
+        <p style="color: #888; font-size: 12px;">If you did not request this, please ignore this email.</p>
       </div>
     `
   });
