@@ -1,5 +1,30 @@
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcrypt');
+const { execFile } = require('child_process');
+const { promisify } = require('util');
+
+const run = promisify(execFile);
+const DB_PREFIX = process.env.DB_PREFIX || 'inprinto_';
+
+// cPanel (shared hosting) ma navo DB banavva mate UAPI vaparo
+async function cpanelCreateDb(dbName) {
+  const uapi = process.env.UAPI_PATH || 'uapi';
+  const call = async (args) => {
+    const { stdout } = await run(uapi, ['--output=json', 'Mysql', ...args]);
+    const out = JSON.parse(stdout);
+    const r = out.result || out;
+    if (r.status !== 1) {
+      throw new Error((r.errors || []).join('; ') || 'cPanel API error');
+    }
+  };
+  await call(['create_database', `name=${dbName}`]);
+  await call([
+    'set_privileges_on_database',
+    `user=${process.env.DB_USER}`,
+    `database=${dbName}`,
+    'privileges=ALL PRIVILEGES'
+  ]);
+}
 
 const TENANT_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS categories (
@@ -104,7 +129,9 @@ const TENANT_SCHEMA = [
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci`
 ];
 
-async function provisionRestaurant(dbName, restaurantCode) {
+async function provisionRestaurant(requestedDb, restaurantCode) {
+  let dbName = requestedDb;
+
   // Security: db name ma fakt letters/numbers/underscore j allow karo
   if (!/^[a-zA-Z0-9_]+$/.test(dbName)) {
     throw new Error('Invalid database name');
@@ -116,25 +143,45 @@ async function provisionRestaurant(dbName, restaurantCode) {
     password: process.env.DB_PASSWORD
   });
 
-  await rootConn.query(`CREATE DATABASE IF NOT EXISTS \`${dbName}\``);
-  await rootConn.query(`USE \`${dbName}\``);
+  try {
+    try {
+      await rootConn.query(`CREATE DATABASE IF NOT EXISTS \`${dbName}\``);
+    } catch (e) {
+      if (e.code !== 'ER_DBACCESS_DENIED_ERROR') throw e;
 
-  for (const sql of TENANT_SCHEMA) {
-    await rootConn.query(sql);
+      // cPanel: prefix lagavo, pachi DB cPanel API thi banavo
+      if (!dbName.startsWith(DB_PREFIX)) dbName = DB_PREFIX + dbName;
+
+      try {
+        await rootConn.query(`USE \`${dbName}\``);
+      } catch (e2) {
+        try {
+          await cpanelCreateDb(dbName);
+        } catch (apiErr) {
+          throw new Error('Could not create database: ' + apiErr.message);
+        }
+      }
+    }
+
+    await rootConn.query(`USE \`${dbName}\``);
+
+    for (const sql of TENANT_SCHEMA) {
+      await rootConn.query(sql);
+    }
+
+    const defaultPassword = 'admin123';
+    const hash = await bcrypt.hash(defaultPassword, 10);
+    const adminUsername = `admin_${restaurantCode}`;
+
+    await rootConn.query(
+      `INSERT IGNORE INTO users (username, password_hash, role) VALUES (?, ?, 'admin')`,
+      [adminUsername, hash]
+    );
+
+    return { adminUsername, defaultPassword, dbName };
+  } finally {
+    await rootConn.end();
   }
-
-  const defaultPassword = 'admin123';
-  const hash = await bcrypt.hash(defaultPassword, 10);
-  const adminUsername = `admin_${restaurantCode}`;
-
-  await rootConn.query(
-    `INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'admin')`,
-    [adminUsername, hash]
-  );
-
-  await rootConn.end();
-
-  return { adminUsername, defaultPassword };
 }
 
 module.exports = { provisionRestaurant };

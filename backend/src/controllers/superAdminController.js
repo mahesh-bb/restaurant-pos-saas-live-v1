@@ -50,7 +50,7 @@ exports.createRestaurant = async (req, res, next) => {
       return res.status(400).json({ error: 'The Code or Database Name is already in use.' });
     }
 
-    const { adminUsername, defaultPassword } = await provisionRestaurant(db_name, code);
+    const { adminUsername, defaultPassword, dbName: finalDb } = await provisionRestaurant(db_name, code);
 
     await masterPool.query(
       `INSERT INTO restaurants (code, name, db_name, uses_tables, subscription_status, subscription_expiry)
