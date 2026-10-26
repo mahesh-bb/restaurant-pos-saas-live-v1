@@ -55,7 +55,7 @@ exports.createRestaurant = async (req, res, next) => {
     await masterPool.query(
       `INSERT INTO restaurants (code, name, db_name, uses_tables, subscription_status, subscription_expiry)
        VALUES (?, ?, ?, ?, 'active', DATE_ADD(NOW(), INTERVAL 30 DAY))`,
-      [code, name, db_name, uses_tables ? 1 : 0]
+       [code, name, finalDb, uses_tables ? 1 : 0]
     );
 
     res.json({
