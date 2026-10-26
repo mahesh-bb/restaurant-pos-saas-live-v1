@@ -10,8 +10,10 @@ const DB_PREFIX = process.env.DB_PREFIX || 'inprinto_';
 async function cpanelCreateDb(dbName) {
   const uapi = process.env.UAPI_PATH || 'uapi';
   const call = async (args) => {
-    const { stdout } = await run(uapi, ['--output=json', 'Mysql', ...args]);
-    const out = JSON.parse(stdout);
+    const res = await run(uapi, ['--output=json', 'Mysql', ...args]);
+    const stdout = typeof res === 'string' ? res : (res && res.stdout);
+    if (!stdout) throw new Error('uapi returned no output');
+    const out = JSON.parse(String(stdout));
     const r = out.result || out;
     if (r.status !== 1) {
       throw new Error((r.errors || []).join('; ') || 'cPanel API error');
