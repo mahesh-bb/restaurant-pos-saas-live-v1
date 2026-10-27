@@ -63,23 +63,23 @@ export default function Dashboard() {
   return (
     <Layout title="Dashboard">
       <div className="stat-cards">
-        <div className="stat-card"><div className="label">આજનું વેચાણ</div><div className="value">₹{totalSales.toFixed(2)}</div></div>
+        <div className="stat-card"><div className="label">Today's Sales.</div><div className="value">₹{totalSales.toFixed(2)}</div></div>
         <div className="stat-card" style={{ cursor: 'pointer' }} onClick={() => setFilterToday(true)}>
-          <div className="label">આજના Orders</div><div className="value">{todayOrders.length}</div>
+          <div className="label">Today's Orders</div><div className="value">{todayOrders.length}</div>
         </div>
         <div className="stat-card"><div className="label">Average Order</div><div className="value">₹{avgOrder.toFixed(2)}</div></div>
         <div className="stat-card" style={{ cursor: 'pointer' }} onClick={() => navigate('/products')}>
-          <div className="label">કુલ Products</div><div className="value">{products.length}</div>
+          <div className="label">Total Products</div><div className="value">{products.length}</div>
         </div>
       </div>
 
       <div className="panel">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-          <h3 style={{ margin: 0 }}>{filterToday ? 'આજના Orders' : 'તાજેતરના Orders'}</h3>
+          <h3 style={{ margin: 0 }}>{filterToday ? 'Today Orders' : 'Recent Orders'}</h3>
           <div style={{ display: 'flex', gap: 8 }}>
             {filterToday && (
               <button onClick={() => setFilterToday(false)} style={{ padding: '6px 14px' }}>
-                બધા બતાવો
+                Show All
               </button>
             )}
             <button
@@ -90,12 +90,12 @@ export default function Dashboard() {
             </button>
           </div>
         </div>
-        <DataTable columns={orderColumns} data={displayOrders} pagination paginationPerPage={10} highlightOnHover responsive customStyles={tableStyles} noDataComponent="હજી કોઈ order નથી" />
+        <DataTable columns={orderColumns} data={displayOrders} pagination paginationPerPage={10} highlightOnHover responsive customStyles={tableStyles} noDataComponent="No orders yet." />
       </div>
 
       <div className="panel">
         <h3>Cashier-wise Orders</h3>
-        <DataTable columns={cashierColumns} data={cashierStats} pagination paginationPerPage={10} highlightOnHover responsive customStyles={tableStyles} noDataComponent="હજી કોઈ order નથી" />
+        <DataTable columns={cashierColumns} data={cashierStats} pagination paginationPerPage={10} highlightOnHover responsive customStyles={tableStyles} noDataComponent="No orders yet." />
       </div>
     </Layout>
   );

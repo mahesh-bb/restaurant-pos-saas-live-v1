@@ -66,7 +66,7 @@ export default function MyOrders() {
   ];
 
   return (
-    <Layout title="મારા Orders">
+    <Layout title="My Orders">
       <div className="panel">
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 12, marginBottom: 14 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -99,7 +99,7 @@ export default function MyOrders() {
             }}
             style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #ddd' }}
           >
-            <option value="">બધા Orders</option>
+            <option value="">All Orders</option>
             <option value="1">Today</option>
             <option value="7">7 Days</option>
             <option value="30">30 Days</option>
@@ -110,7 +110,7 @@ export default function MyOrders() {
             onChange={e => setRoleFilter(e.target.value)}
             style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #ddd' }}
           >
-            <option value="all">બધા (Admin + Cashier)</option>
+            <option value="all">All (Admin + Cashier)</option>
             <option value="admin">Admin</option>
             <option value="cashier">Cashier</option>
           </select>

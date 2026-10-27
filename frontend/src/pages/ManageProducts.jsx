@@ -1,229 +1,410 @@
 import { useEffect, useState } from 'react';
-
 import api from '../api/axios';
-import DataTable from 'react-data-table-component';
-import { tableStyles } from '../dataTableStyles';
 import Layout from '../components/Layout';
-import { FaUtensils, FaCircleCheck, FaCircleXmark, FaPen, FaTrash, FaCheck, FaXmark } from 'react-icons/fa6';
+import { FaPen, FaTrash, FaPlus, FaXmark, FaMagnifyingGlass, FaUtensils, FaCheck, FaTriangleExclamation } from 'react-icons/fa6';
+import './ManageProducts.css';
+
+const GST_OPTIONS = [0, 5, 12, 18];
+const PAGE_SIZE = 10;
+const IMG_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/, '');
+const BLANK = { category_id: '', name: '', price: '', gst_percent: 5, image: '', is_available: true };
+
+const isImageUrl = (img) => !!img && (img.startsWith('/uploads') || /^https?:/.test(img));
+const imgSrc = (img) => (img && img.startsWith('/uploads') ? IMG_BASE + img : img);
 
 export default function ManageProducts() {
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState({ type: '', text: '' });
 
-  const [catName, setCatName] = useState('');
-  const [editCatId, setEditCatId] = useState(null);
-  const [editCatName, setEditCatName] = useState('');
+  const [cat, setCat] = useState('all');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [newCat, setNewCat] = useState('');
 
-  const blankProduct = { category_id: '', name: '', price: '', gst_percent: '5', image: '', is_available: true };
-  const [prodForm, setProdForm] = useState(blankProduct);
-  const [editProdId, setEditProdId] = useState(null);
-  const IMG_BASE = import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '');
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [form, setForm] = useState(BLANK);
+  const [formErr, setFormErr] = useState('');
   const [uploading, setUploading] = useState(false);
 
+  const ok = (text) => setMsg({ type: 'ok', text });
+  const err = (text) => setMsg({ type: 'err', text });
+
   const load = () => {
-    api.get('/categories').then(res => setCategories(res.data)).catch(() => {});
-    api.get('/products').then(res => setProducts(res.data)).catch(() => {});
+    api.get('/categories').then((res) => setCategories(res.data)).catch(() => {});
+    api.get('/products').then((res) => setProducts(res.data)).catch(() => {});
   };
-  
 
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (!msg.text) return undefined;
+    const t = setTimeout(() => setMsg({ type: '', text: '' }), msg.type === 'err' ? 5000 : 3000);
+    return () => clearTimeout(t);
+  }, [msg]);
 
-  // ---------- Category ----------
+  // ---------- Categories ----------
   const addCategory = async () => {
-    if (!catName.trim()) return;
+    const name = newCat.trim();
+    if (!name) { err('Type a category name first.'); return; }
     try {
-      await api.post('/categories', { name: catName.trim() });
-      setCatName('');
-      setMsg('');
-      load();
-    } catch (e) { setMsg('❌ Category add ન થયું'); }
-  };
-
-  const startEditCategory = (c) => { setEditCatId(c.id); setEditCatName(c.name); };
-
-  const saveEditCategory = async () => {
-    try {
-      await api.put(`/categories/${editCatId}`, { name: editCatName.trim() });
-      setEditCatId(null);
-      load();
-    } catch (e) { setMsg('❌ Category update ન થયું'); }
-  };
-
-  const deleteCategory = async (id) => {
-    if (!window.confirm('આ category delete કરવી છે?')) return;
-    try {
-      await api.delete(`/categories/${id}`);
+      await api.post('/categories', { name });
+      setNewCat('');
+      ok(name + ' added.');
       load();
     } catch (e) {
-      setMsg('❌ ' + (e.response?.data?.error || 'Category delete ન થયું'));
+      err(e.response?.data?.error || 'Could not add category.');
     }
   };
 
-const handleImageUpload = async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const formData = new FormData();
-  formData.append('image', file);
-  setUploading(true);
-  try {
-    const res = await api.post('/products/upload-image', formData);
-    setProdForm(prev => ({ ...prev, image: res.data.url }));
-  } catch (err) {
-    setMsg('❌ Image upload ન થયું: ' + (err.response?.data?.error || 'Server error'));
-  } finally {
-    setUploading(false);
-  }
-};
+  const renameCategory = async (c) => {
+    const name = window.prompt('Rename category', c.name);
+    if (name === null || !name.trim() || name.trim() === c.name) return;
+    try {
+      await api.put('/categories/' + c.id, { name: name.trim() });
+      ok('Category renamed.');
+      load();
+    } catch (e) {
+      err(e.response?.data?.error || 'Could not rename category.');
+    }
+  };
 
-  // ---------- Product ----------
-  const startAddProduct = () => { setEditProdId(null); setProdForm(blankProduct); };
+  const deleteCategory = async (c) => {
+    if (!window.confirm('Delete category "' + c.name + '"?')) return;
+    try {
+      await api.delete('/categories/' + c.id);
+      if (String(cat) === String(c.id)) setCat('all');
+      ok(c.name + ' deleted.');
+      load();
+    } catch (e) {
+      err(e.response?.data?.error || 'Could not delete category.');
+    }
+  };
 
-  const startEditProduct = (p) => {
-    setEditProdId(p.id);
-    setProdForm({
+  // ---------- Products ----------
+  const openNew = () => {
+    setEditId(null);
+    setForm({ ...BLANK, category_id: cat !== 'all' ? cat : (categories[0] ? categories[0].id : '') });
+    setFormErr('');
+    setPanelOpen(true);
+  };
+
+  const openEdit = (p) => {
+    setEditId(p.id);
+    setForm({
       category_id: p.category_id || '',
       name: p.name,
-      price: p.price,
-      gst_percent: p.gst_percent,
+      price: String(p.price),
+      gst_percent: Number(p.gst_percent),
       image: p.image || '',
-      is_available: !!p.is_available
+      is_available: !!p.is_available,
     });
+    setFormErr('');
+    setPanelOpen(true);
+  };
+
+  const closePanel = () => { setPanelOpen(false); setFormErr(''); };
+
+  const patch = (p) => { setForm((f) => ({ ...f, ...p })); setFormErr(''); };
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append('image', file);
+    setUploading(true);
+    try {
+      const res = await api.post('/products/upload-image', fd);
+      patch({ image: res.data.url });
+    } catch (ex) {
+      setFormErr(ex.response?.data?.error || 'Image upload failed.');
+    } finally {
+      setUploading(false);
+    }
   };
 
   const saveProduct = async () => {
-    if (!prodForm.name.trim() || !prodForm.category_id || !prodForm.price) {
-      setMsg('⚠️ Name, Category અને Price ભરો');
-      return;
-    }
+    const price = parseFloat(form.price);
+    if (form.name.trim().length < 2) { setFormErr('Enter the product name.'); return; }
+    if (!form.category_id) { setFormErr('Pick a category.'); return; }
+    if (!(price > 0)) { setFormErr('Enter a price above zero.'); return; }
     const payload = {
-      category_id: Number(prodForm.category_id),
-      name: prodForm.name.trim(),
-      price: Number(prodForm.price),
-      gst_percent: Number(prodForm.gst_percent) || 0,
-      image: prodForm.image.trim(),
-      is_available: prodForm.is_available
+      category_id: Number(form.category_id),
+      name: form.name.trim(),
+      price,
+      gst_percent: Number(form.gst_percent) || 0,
+      image: (form.image || '').trim(),
+      is_available: form.is_available,
     };
     try {
-      if (editProdId) {
-        await api.put(`/products/${editProdId}`, payload);
-      } else {
-        await api.post('/products', payload);
-      }
-      setMsg('');
-      startAddProduct();
+      if (editId) await api.put('/products/' + editId, payload);
+      else await api.post('/products', payload);
+      ok(payload.name + (editId ? ' updated.' : ' added.'));
+      closePanel();
       load();
-    } catch (e) { setMsg('❌ Product save ન થયું'); }
+    } catch (e) {
+      setFormErr(e.response?.data?.error || 'Could not save product.');
+    }
   };
 
-  const deleteProduct = async (id) => {
-    if (!window.confirm('આ product delete કરવું છે?')) return;
+    const toggleAvailable = async (p) => {
+    const next = !p.is_available;
+    setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, is_available: next ? 1 : 0 } : x)));
     try {
-      await api.delete(`/products/${id}`);
-      load();
-    } catch (e) { setMsg('❌ Product delete ન થયું'); }
+      await api.put('/products/' + p.id, {
+        category_id: p.category_id,
+        name: p.name,
+        price: Number(p.price),
+        gst_percent: Number(p.gst_percent) || 0,
+        image: p.image || '',
+        is_available: next,
+      });
+      ok(next ? p.name + ' is now on the menu.' : p.name + ' is hidden from the order page.');
+    } catch (e) {
+      setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, is_available: p.is_available } : x)));
+      err('Could not update: ' + (e.response?.data?.error || e.message));
+    }
   };
 
-const productColumns = [
-  { name: 'Name', selector: row => row.name, sortable: true, cell: row => (
-  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-    {row.image && row.image.startsWith('/uploads')
-      ? <img src={`${IMG_BASE}${row.image}`} alt="" style={{ width: 28, height: 28, objectFit: 'cover', borderRadius: 4 }} />
-      : (row.image || <FaUtensils />)}
-    {row.name}
-  </span>
-)},
-  { name: 'Category', selector: row => row.category_name || '-', sortable: true },
-  { name: 'Price', selector: row => Number(row.price), sortable: true, cell: row => `₹${Number(row.price).toFixed(2)}` },
-  { name: 'GST', selector: row => Number(row.gst_percent), sortable: true, cell: row => `${row.gst_percent}%` },
-  { name: 'Status', selector: row => row.is_available, sortable: true, cell: row => ( row.is_available ? <FaCircleCheck color="var(--ok)" /> : <FaCircleXmark color="var(--er)" /> ) },
-  { name: 'Actions', cell: row => ( <> <button onClick={() => startEditProduct(row)} style={{ marginRight: 6 }} title="Edit"><FaPen /></button> <button onClick={() => deleteProduct(row.id)} title="Delete"><FaTrash color="var(--er)" /></button> </> ) }
-];
+  const deleteProduct = async (p) => {
+    if (!window.confirm('Delete "' + p.name + '"?')) return;
+    try {
+      await api.delete('/products/' + p.id);
+      if (editId === p.id) closePanel();
+      ok(p.name + ' deleted.');
+      load();
+    } catch (e) {
+      const text = String(e.response?.data?.error || e.response?.data?.message || '').toLowerCase();
+      if (!text.includes('foreign key')) {
+        err(e.response?.data?.error || 'Could not delete product.');
+        return;
+      }
+      const sure = window.confirm(
+        '"' + p.name + '" is used in past orders.\n\nDelete it together with those orders? This cannot be undone. Use this only for demo or test products.'
+      );
+      if (!sure) return;
+      try {
+        await api.delete('/products/' + p.id + '?force=1');
+        if (editId === p.id) closePanel();
+        ok(p.name + ' deleted.');
+        load();
+      } catch (e2) {
+        err(e2.response?.data?.error || 'Could not delete product.');
+      }
+    }
+  };
 
- const categoryColumns = [
-  { name: 'Name', selector: row => row.name, sortable: true, cell: row => editCatId === row.id ? ( <input value={editCatName} onChange={e => setEditCatName(e.target.value)} style={{ width: '100%' }} /> ) : row.name },
-  { name: '', cell: row => editCatId === row.id ? ( <> <button onClick={saveEditCategory} style={{ marginRight: 6 }} title="Save"><FaCheck color="var(--ok)" /></button> <button onClick={() => setEditCatId(null)} title="Cancel"><FaXmark color="var(--er)" /></button> </> ) : ( <> <button onClick={() => startEditCategory(row)} style={{ marginRight: 6 }} title="Edit"><FaPen /></button> <button onClick={() => deleteCategory(row.id)} title="Delete"><FaTrash color="var(--er)" /></button> </> ) }
-];
+  // ---------- View data ----------
+  const q = query.trim().toLowerCase();
+  let list = cat === 'all' ? products : products.filter((p) => String(p.category_id) === String(cat));
+  if (q) list = products.filter((p) => p.name.toLowerCase().includes(q));
+
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const cur = Math.min(page, pages);
+  const rows = list.slice((cur - 1) * PAGE_SIZE, cur * PAGE_SIZE);
+
+  const hasStock = products.some((p) => p.stock_qty !== undefined && p.stock_qty !== null);
+  const rowCls = 'mp-row' + (hasStock ? '' : ' nostock');
+
+  const countFor = (id) => products.filter((p) => String(p.category_id) === String(id)).length;
+  const activeCat = categories.find((c) => String(c.id) === String(cat));
+  const title = q ? 'Search results' : (cat === 'all' ? 'All products' : (activeCat ? activeCat.name : 'Products'));
+
+  const gstOptions = GST_OPTIONS.includes(Number(form.gst_percent))
+    ? GST_OPTIONS
+    : GST_OPTIONS.concat(Number(form.gst_percent)).sort((a, b) => a - b);
+
+  const thumb = (p) => {
+    if (isImageUrl(p.image)) return <img className="mp-thumb" src={imgSrc(p.image)} alt="" />;
+    if (p.image) return <span className="mp-emoji">{p.image}</span>;
+    return <span className="mp-thumb mp-thumb-empty"><FaUtensils /></span>;
+  };
 
   return (
-    <Layout title="📦 Manage Products">
-      {msg && <p style={{ color: 'var(--er)' }}>{msg}</p>}
+    <Layout title="Manage Products">
+      <div className="mp">
 
-      <div className="order-grid">
-        {/* Categories panel */}
-        <div className="panel">
-          <h3>Categories</h3>
-          <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+        {/* Categories */}
+        <section className="mp-card mp-cats" aria-label="Categories">
+          <div className="mp-label">CATEGORIES</div>
+          <div className="mp-chips">
+            <span className="mp-chipwrap">
+              <button type="button" className={'mp-chip' + (cat === 'all' ? ' on' : '')} onClick={() => { setCat('all'); setQuery(''); setPage(1); }}>
+                <span>All</span><span className="mp-badge">{products.length}</span>
+              </button>
+            </span>
+            {categories.map((c) => {
+              const on = String(cat) === String(c.id);
+              return (
+                <span className="mp-chipwrap" key={c.id}>
+                  <button type="button" className={'mp-chip' + (on ? ' on' : '')} onClick={() => { setCat(c.id); setQuery(''); setPage(1); }}>
+                    <span>{c.name}</span><span className="mp-badge">{countFor(c.id)}</span>
+                  </button>
+                  {on && (
+                    <>
+                      <button type="button" className="mp-icon round" onClick={() => renameCategory(c)} aria-label="Rename category"><FaPen /></button>
+                      <button type="button" className="mp-icon round del" onClick={() => deleteCategory(c)} aria-label="Delete category"><FaTrash /></button>
+                    </>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+          <div className="mp-addcat">
             <input
               type="text"
-              placeholder="નવી category નામ"
-              value={catName}
-              onChange={e => setCatName(e.target.value)}
-              style={{ flex: 1 }}
+              className="mp-input"
+              aria-label="New category name"
+              placeholder="New category"
+              value={newCat}
+              onChange={(e) => setNewCat(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') addCategory(); }}
             />
-            <button className="primary" onClick={addCategory}>+ Add</button>
+            <button type="button" className="mp-btn line" onClick={addCategory}><FaPlus /> Add</button>
           </div>
-          <DataTable
-            columns={categoryColumns}
-            data={categories}
-            pagination
-            paginationPerPage={10}
-            highlightOnHover
-            responsive
-            customStyles={tableStyles}
-            noDataComponent="કોઈ category નથી"
-          />
-        </div>
+        </section>
 
-        {/* Product form + list */}
-        <div className="panel">
-          <h3>{editProdId ? 'Product Edit કરો' : 'નવું Product ઉમેરો'}</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
-            <select value={prodForm.category_id} onChange={e => setProdForm({ ...prodForm, category_id: e.target.value })}>
-              <option value="">-- Category પસંદ કરો --</option>
-              {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-            <input type="text" placeholder="Product નામ" value={prodForm.name} onChange={e => setProdForm({ ...prodForm, name: e.target.value })} />
-            <div style={{ display: 'flex', gap: 8 }}>
-              <input type="number" placeholder="Price ₹" value={prodForm.price} onChange={e => setProdForm({ ...prodForm, price: e.target.value })} style={{ flex: 1 }} />
-              <input type="number" placeholder="GST %" value={prodForm.gst_percent} onChange={e => setProdForm({ ...prodForm, gst_percent: e.target.value })} style={{ flex: 1 }} />
+        <div className="mp-body">
+          {/* Products */}
+          <main className="mp-main">
+            <div className="mp-toolbar">
+              <div>
+                <h2 className="mp-title">{title}</h2>
+                <div className="mp-sub">{list.length} {list.length === 1 ? 'product' : 'products'}</div>
+              </div>
+              <div className="mp-tools">
+                <label className="mp-search">
+                  <FaMagnifyingGlass />
+                  <input
+                    type="text"
+                    aria-label="Search products"
+                    placeholder="Search product"
+                    value={query}
+                    onChange={(e) => { setQuery(e.target.value); setPage(1); }}
+                  />
+                </label>
+                <button type="button" className="mp-btn amber" onClick={openNew}><FaPlus /> Add product</button>
+              </div>
             </div>
-           <div>
-  <label style={{ display: 'block', marginBottom: 4, fontSize: 13, fontWeight: 600 }}>Product Image</label>
-  <input type="file" accept="image/*" onChange={handleImageUpload} />
-  {uploading && <p style={{ fontSize: 12, color: 'var(--mu)' }}>Upload થઈ રહ્યું છે...</p>}
-  {prodForm.image && (
-    <img
-      src={prodForm.image.startsWith('/uploads') ? `${IMG_BASE}${prodForm.image}` : prodForm.image}
-      alt="preview"
-      style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 6, marginTop: 6 }}
-    />
-  )}
-</div>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <input type="checkbox" checked={prodForm.is_available} onChange={e => setProdForm({ ...prodForm, is_available: e.target.checked })} />
-              Available (Order page પર દેખાય)
-            </label>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button className="primary" style={{ flex: 1 }} onClick={saveProduct}>
-                {editProdId ? 'Update કરો' : '+ Add કરો'}
+            
+            <div className="mp-card mp-tablebox">
+              <div className="mp-table">
+                <div className={rowCls + ' head'}>
+                  <span>PRODUCT</span><span>CATEGORY</span><span>PRICE</span><span>GST</span>
+                  {hasStock && <span>STOCK</span>}
+                  <span>ON MENU</span><span></span>
+                </div>
+                {rows.length === 0 && (
+                  <div className="mp-empty">No products here yet. Tap Add product to create the first one.</div>
+                )}
+                {rows.map((p) => (
+                  <div className={rowCls + (p.is_available ? '' : ' off')} key={p.id}>
+                    <span className="mp-name">{thumb(p)}{p.name}</span>
+                    <span className="mp-muted">{p.category_name || '-'}</span>
+                    <span className="mp-price">{'\u20B9'}{Number(p.price).toFixed(2)}</span>
+                    <span className="mp-muted">{Number(p.gst_percent)}%</span>
+                    {hasStock && (
+                      <span className="mp-stock">
+                        {p.stock_qty}
+                        {Number(p.stock_qty) <= Number(p.low_stock_threshold ?? 5) && <span className="mp-low">Low</span>}
+                      </span>
+                    )}
+                    <span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={!!p.is_available}
+                        aria-label="Show on order page"
+                        className={'mp-switch' + (p.is_available ? ' on' : '')}
+                        onClick={() => toggleAvailable(p)}
+                      ><span className="mp-knob" /></button>
+                    </span>
+                    <span className="mp-acts">
+                      <button type="button" className="mp-icon" onClick={() => openEdit(p)} aria-label="Edit product"><FaPen /></button>
+                      <button type="button" className="mp-icon del" onClick={() => deleteProduct(p)} aria-label="Delete product"><FaTrash /></button>
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {pages > 1 && (
+                <div className="mp-pager">
+                  <button type="button" className="mp-btn line sm" disabled={cur <= 1} onClick={() => setPage(cur - 1)}>Prev</button>
+                  <span>{cur} / {pages}</span>
+                  <button type="button" className="mp-btn line sm" disabled={cur >= pages} onClick={() => setPage(cur + 1)}>Next</button>
+                </div>
+              )}
+            </div>
+          </main>
+
+          {/* Add / edit panel */}
+                    {/* Add / edit panel */}
+          {panelOpen && (
+            <aside className="mp-card mp-panel">
+              <div className="mp-panelhead">
+                <div className="mp-paneltitle">{editId ? 'Edit product' : 'Add new product'}</div>
+                <button type="button" className="mp-icon" onClick={closePanel} aria-label="Close panel"><FaXmark /></button>
+              </div>
+
+              <label className="mp-field">
+                <span className="mp-sr">Category</span>
+                <select className="mp-input mp-select" value={form.category_id} onChange={(e) => patch({ category_id: e.target.value })}>
+                  <option value="">-- Select category --</option>
+                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+
+              <label className="mp-field">
+                <span className="mp-sr">Product name</span>
+                <input type="text" className="mp-input" placeholder="Product name" value={form.name} onChange={(e) => patch({ name: e.target.value })} autoFocus />
+              </label>
+
+              <div className="mp-two">
+                <label className="mp-field">
+                  <span className="mp-sr">Price</span>
+                  <input type="text" inputMode="decimal" className="mp-input" placeholder={'Price \u20B9'} value={form.price} onChange={(e) => patch({ price: e.target.value })} />
+                </label>
+                <label className="mp-field">
+                  <span className="mp-sr">GST percent</span>
+                  <input type="number" min="0" max="100" step="0.01" className="mp-input" placeholder="GST %" value={form.gst_percent} onChange={(e) => patch({ gst_percent: e.target.value })} />
+                </label>
+              </div>
+
+              <div>
+                <span className="mp-fl">Product Image</span>
+                <div className="mp-filebox">
+                  <input type="file" accept="image/*" className="mp-file" onChange={handleImageUpload} />
+                </div>
+                {uploading && <div className="mp-muted">Uploading...</div>}
+                {form.image && (
+                  <div className="mp-preview">
+                    {isImageUrl(form.image)
+                      ? <img src={imgSrc(form.image)} alt="Preview" />
+                      : <span className="mp-emoji big">{form.image}</span>}
+                    <button type="button" className="mp-btn line sm" onClick={() => patch({ image: '' })}>Remove</button>
+                  </div>
+                )}
+              </div>
+
+              <label className="mp-check">
+                <input type="checkbox" checked={form.is_available} onChange={(e) => patch({ is_available: e.target.checked })} />
+                <span>Available (shows on order page)</span>
+              </label>
+
+              <div className="mp-formerr" aria-live="polite">{formErr}</div>
+
+              <button type="button" className="mp-submit" onClick={saveProduct} disabled={uploading}>
+                {editId ? 'Save changes' : '+ Add product'}
               </button>
-              {editProdId && <button onClick={startAddProduct}>Cancel</button>}
-            </div>
-          </div>
-
-          <h3>Products List</h3>
-          <DataTable
-            columns={productColumns}
-            data={products}
-            pagination
-            paginationPerPage={10}
-            highlightOnHover
-            responsive
-            customStyles={tableStyles}
-            noDataComponent="કોઈ product નથી"
-          />
+            </aside>
+          )}
         </div>
+         {msg.text && (
+          <div className={'mp-toast ' + msg.type} role="status" aria-live="polite">
+            <span className="mp-toast-i">{msg.type === 'err' ? <FaTriangleExclamation /> : <FaCheck />}</span>
+            <span className="mp-toast-t">{msg.text}</span>
+            <button type="button" className="mp-toast-x" onClick={() => setMsg({ type: '', text: '' })} aria-label="Dismiss"><FaXmark /></button>
+          </div>
+        )}
       </div>
     </Layout>
   );

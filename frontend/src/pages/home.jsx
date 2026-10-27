@@ -164,20 +164,20 @@ export default function Home() {
       {/* Header */}
       <header className={`hm-header${scrolled ? ' scrolled' : ''}`}>
         <div className="hm-header-in">
-          <a href="#top" className="hm-brand">
+          <a href="#top" title="top" className="hm-brand">
             <Logo />
             <span className="hm-brand-name">in<b>print</b>order</span>
           </a>
           <nav className="hm-nav">
-            <a href="#solutions">Solutions</a>
-            <a href="#features">Features</a>
-            <a href="#how">How it works</a>
-            <a href="#pricing">Pricing</a>
-            <a href="#enquiry">Enquiry</a>
+            <a href="#solutions" title="Solutions">Solutions</a>
+            <a href="#features" title="Features">Features</a>
+            <a href="#how" title="How it works">How it works</a>
+            <a href="#pricing" title="Pricing">Pricing</a>
+            <a href="#enquiry" title="Enquiry">Enquiry</a>
           </nav>
           <div className="hm-actions">
             <button type="button" className="hm-btn hm-btn-outline" onClick={openLogin}>Login</button>
-            <a href="#enquiry" className="hm-btn hm-btn-solid">Get a free demo</a>
+            <a href="#enquiry" title="Get a free demo" className="hm-btn hm-btn-solid">Get a free demo</a>
           </div>
         </div>
       </header>
@@ -190,8 +190,8 @@ export default function Home() {
             <h1 className="hm-h1">Billing that <span>keeps up</span> with your counter.</h1>
             <p className="hm-lead">Take orders, print bills on your thermal printer, and keep your menu and stock in order, all from one simple system.</p>
             <div className="hm-cta">
-              <a href="#enquiry" className="hm-btn hm-btn-solid hm-btn-lg">Get a free demo</a>
-              <a href="#features" className="hm-btn hm-btn-outline hm-btn-lg">See features</a>
+              <a href="#enquiry" title="Get a free demo" className="hm-btn hm-btn-solid hm-btn-lg">Get a free demo</a>
+              <a href="#features" title="See features" className="hm-btn hm-btn-outline hm-btn-lg">See features</a>
             </div>
             <div className="hm-ticks">
               {heroTicks.map(t => <span key={t} className="hm-tick"><Check />{t}</span>)}
@@ -252,7 +252,7 @@ export default function Home() {
                 <div className="hm-icon"><Svg size={30}>{s.icon}</Svg></div>
                 <h3>{s.title}</h3>
                 <p>{s.text}</p>
-                <a href="#enquiry" className="hm-more">Ask for a demo &rarr;</a>
+                <a href="#enquiry" title='Ask for a demo' className="hm-more">Ask for a demo &rarr;</a>
               </div>
             ))}
           </div>
@@ -319,7 +319,13 @@ export default function Home() {
                   {p.feats.map(t => <span key={t} className="hm-feat"><Check />{t}</span>)}
                 </div>
                 <div className="hm-grow" />
-                <a href="#enquiry" className={`hm-btn hm-btn-block ${p.pop ? 'hm-btn-amber' : 'hm-btn-outline'}`}>Choose {p.name}</a>
+                <a 
+  href="#enquiry" 
+  title={`Choose ${p.name}`} 
+  className={`hm-btn hm-btn-block ${p.pop ? 'hm-btn-amber' : 'hm-btn-outline'}`}
+>
+  Choose {p.name}
+</a>
               </div>
             ))}
           </div>
@@ -336,11 +342,11 @@ export default function Home() {
             <div className="hm-contacts">
               <div className="hm-contact">
                 <div className="hm-contact-icon"><Svg><rect x="3" y="5" width="18" height="14" rx="2" /><polyline points="3,7 12,13 21,7" /></Svg></div>
-                <a href="mailto:hello@inprintorder.com">hello@inprintorder.com</a>
+                <a href="mailto:hello@inprintorder.com" title="hello@inprintorder.com">hello@inprintorder.com</a>
               </div>
               <div className="hm-contact">
                 <div className="hm-contact-icon"><Svg><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z" /></Svg></div>
-                <a href="tel:+917043499049">+91 70434 99049</a>
+                <a href="tel:+917043499049" title="7043499049">+91 70434 99049</a>
               </div>
               <div className="hm-contact">
                 <div className="hm-contact-icon"><Svg><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></Svg></div>
@@ -410,24 +416,24 @@ export default function Home() {
               <a href="tel:+917043499049" className="hm-flink">+91 70434 99049</a>
               <div className="hm-addr">Ahmedabad, Gujarat, India</div>
               <div className="hm-social">
-                <a href="#" aria-label="LinkedIn"><Svg size={20}><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6Z" /><rect x="2" y="9" width="4" height="12" /><circle cx="4" cy="4" r="2" /></Svg></a>
-                <a href="#" aria-label="Facebook"><Svg size={20}><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3Z" /></Svg></a>
-                <a href="#" aria-label="Instagram"><Svg size={20}><rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><line x1="17.5" y1="6.5" x2="17.51" y2="6.5" /></Svg></a>
-                <a href="#" aria-label="X"><Svg size={18} fill="currentColor" stroke="none"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.2-8.3L2 3h6.4l4.4 5.8Zm-1.1 16.2h1.7L7.4 4.7H5.6Z" /></Svg></a>
+                <a href="#" title="LinkedIn" target='_blank' aria-label="LinkedIn"><Svg size={20}><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6Z" /><rect x="2" y="9" width="4" height="12" /><circle cx="4" cy="4" r="2" /></Svg></a>
+                <a href="#" title="Facebook" target='_blank'  aria-label="Facebook"><Svg size={20}><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3Z" /></Svg></a>
+                <a href="https://www.instagram.com/inprintorder/" aria-label="Instagram" title="instagram" target='_blank'><Svg size={20}><rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><line x1="17.5" y1="6.5" x2="17.51" y2="6.5" /></Svg></a>
+                <a href="#" title="X" target='_blank' aria-label="X"><Svg size={18} fill="currentColor" stroke="none"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.2-8.3L2 3h6.4l4.4 5.8Zm-1.1 16.2h1.7L7.4 4.7H5.6Z" /></Svg></a>
               </div>
             </div>
             <div className="hm-fcol">
               <h4>SOLUTIONS</h4>
-              <a href="#solutions">Restaurant</a><a href="#solutions">Cafe</a><a href="#solutions">Cloud kitchen</a>
+              <a href="#solutions" title='Restaurant'>Restaurant</a><a href="#solutions" title='Cafe'>Cafe</a><a href="#solutions" title='Cloud kitchen'>Cloud kitchen</a>
             </div>
             <div className="hm-fcol">
               <h4>FEATURES</h4>
-              <a href="#features">Order and billing</a><a href="#features">Inventory management</a>
-              <a href="#features">Menu management</a><a href="#features">Table management</a>
+              <a href="#features" title='Order and billing'>Order and billing</a><a href="#features" title='Inventory management'>Inventory management</a>
+              <a href="#features" title='Menu management'>Menu management</a><a href="#features" title='Table management'>Table management</a>
             </div>
             <div className="hm-fcol">
               <h4>COMPANY</h4>
-              <a href="#pricing">Pricing</a><a href="#enquiry">Enquiry</a>
+              <a href="#pricing" title='Pricing'>Pricing</a><a href="#enquiry" title='Enquiry'>Enquiry</a>
               <button type="button" className="hm-linkbtn" onClick={openLogin}>Login</button>
             </div>
           </div>

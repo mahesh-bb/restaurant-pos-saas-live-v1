@@ -110,7 +110,7 @@ const handleToChange = (val) => {
         }}
         style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #ddd', minWidth: 160 }}
       >
-        <option value="" disabled>Quick Range પસંદ કરો</option>
+        <option value="" disabled>Select Quick Range</option>
         <option value="1">Today</option>
         <option value="7">7 Days</option>
         <option value="30">30 Days</option>
@@ -121,11 +121,11 @@ const handleToChange = (val) => {
 
       {sales && (
         <div className="stat-cards" style={{ marginBottom: 12 }}>
-          <div className="stat-card"><div className="label">કુલ Orders</div><div className="value">{sales.summary.order_count}</div></div>
+          <div className="stat-card"><div className="label">Total Orders</div><div className="value">{sales.summary.order_count}</div></div>
           <div className="stat-card"><div className="label">Subtotal</div><div className="value">₹{Number(sales.summary.subtotal).toFixed(2)}</div></div>
           <div className="stat-card"><div className="label">Discount</div><div className="value">₹{Number(sales.summary.discount).toFixed(2)}</div></div>
           <div className="stat-card"><div className="label">GST</div><div className="value">₹{Number(sales.summary.tax).toFixed(2)}</div></div>
-          <div className="stat-card"><div className="label">કુલ Total</div><div className="value">₹{Number(sales.summary.total).toFixed(2)}</div></div>
+          <div className="stat-card"><div className="label">Total</div><div className="value">₹{Number(sales.summary.total).toFixed(2)}</div></div>
         </div>
       )}
 
@@ -140,7 +140,7 @@ const handleToChange = (val) => {
             highlightOnHover
             responsive
             customStyles={tableStyles}
-            noDataComponent="Data નથી"
+            noDataComponent="No Data"
           />
         </div>
 
@@ -154,7 +154,7 @@ const handleToChange = (val) => {
             highlightOnHover
             responsive
             customStyles={tableStyles}
-            noDataComponent="Data નથી"
+            noDataComponent="No Data"
           />
         </div>
       </div>
@@ -169,7 +169,7 @@ const handleToChange = (val) => {
           highlightOnHover
           responsive
           customStyles={tableStyles}
-          noDataComponent="Data નથી"
+          noDataComponent="No Data"
         />
       </div>
     </Layout>

@@ -66,7 +66,7 @@ export default function Order() {
   const restName = user?.restaurant_name || user?.restaurant || '';
 
   useEffect(() => {
-    api.get('/products').then(res => setProducts(res.data)).catch(() => setMsg('Products failed to load.'));
+        api.get('/products').then(res => setProducts(res.data.filter(p => p.is_available))).catch(() => setMsg('Products failed to load.'));
   }, []);
 
   useEffect(() => {
@@ -398,7 +398,7 @@ export default function Order() {
           {orderType === 'Room-service' && (
             <div>
               <div className="pos-label">ROOM NUMBER</div>
-              <input type="text" placeholder="દા.ત. 101" value={roomNo} onChange={e => setRoomNo(e.target.value)} />
+              <input type="text" placeholder="Room Number" value={roomNo} onChange={e => setRoomNo(e.target.value)} />
             </div>
           )}
 

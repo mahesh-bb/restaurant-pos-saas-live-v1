@@ -7,7 +7,7 @@ const navItems = [
   { path: '/order', label: 'New Order', icon: <FaReceipt />, adminOnly: false },
   { path: '/products', label: 'Products', icon: <FaBox />, adminOnly: true },
   { path: '/reports', label: 'Reports', icon: <FaChartPie />, adminOnly: true },
-  { path: '/my-orders', label: 'મારા Orders', icon: <FaReceipt />, adminOnly: false },
+  { path: '/my-orders', label: 'My Orders', icon: <FaReceipt />, adminOnly: false },
 ];
 
 export default function Sidebar({ collapsed, setCollapsed, mobileOpen, closeMobile }) {
@@ -28,7 +28,7 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen, closeMobi
       <button
         className="sidebar-toggle"
         onClick={() => setCollapsed(!collapsed)}
-        title={collapsed ? 'Sidebar ખોલો' : 'Sidebar બંધ કરો'}
+        title={collapsed ? 'Open Sidebar' : 'Close Sidebar'}
         style={{
           position: 'absolute', top: 14, right: -14, width: 28, height: 28,
           borderRadius: '50%', border: '1px solid #ddd', background: '#fff',
