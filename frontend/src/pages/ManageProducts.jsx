@@ -4,7 +4,6 @@ import Layout from '../components/Layout';
 import { FaPen, FaTrash, FaPlus, FaXmark, FaMagnifyingGlass, FaUtensils, FaCheck, FaTriangleExclamation } from 'react-icons/fa6';
 import './ManageProducts.css';
 
-const GST_OPTIONS = [0, 5, 12, 18];
 const PAGE_SIZE = 10;
 const IMG_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/, '');
 const BLANK = { category_id: '', name: '', price: '', gst_percent: 5, image: '', is_available: true };
@@ -20,13 +19,18 @@ export default function ManageProducts() {
   const [cat, setCat] = useState('all');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
-  const [newCat, setNewCat] = useState('');
 
   const [panelOpen, setPanelOpen] = useState(false);
   const [editId, setEditId] = useState(null);
   const [form, setForm] = useState(BLANK);
   const [formErr, setFormErr] = useState('');
   const [uploading, setUploading] = useState(false);
+
+  // popup: { type: 'cat-add' | 'cat-rename' | 'cat-delete' | 'prod-delete' | 'prod-force', cat?, prod? }
+  const [dlg, setDlg] = useState(null);
+  const [dlgVal, setDlgVal] = useState('');
+  const [dlgErr, setDlgErr] = useState('');
+  const [dlgBusy, setDlgBusy] = useState(false);
 
   const ok = (text) => setMsg({ type: 'ok', text });
   const err = (text) => setMsg({ type: 'err', text });
@@ -37,47 +41,69 @@ export default function ManageProducts() {
   };
 
   useEffect(() => { load(); }, []);
+
   useEffect(() => {
     if (!msg.text) return undefined;
     const t = setTimeout(() => setMsg({ type: '', text: '' }), msg.type === 'err' ? 5000 : 3000);
     return () => clearTimeout(t);
   }, [msg]);
 
-  // ---------- Categories ----------
-  const addCategory = async () => {
-    const name = newCat.trim();
-    if (!name) { err('Type a category name first.'); return; }
-    try {
-      await api.post('/categories', { name });
-      setNewCat('');
-      ok(name + ' added.');
-      load();
-    } catch (e) {
-      err(e.response?.data?.error || 'Could not add category.');
-    }
-  };
+  useEffect(() => {
+    if (!dlg) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setDlg(null); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [dlg]);
 
-  const renameCategory = async (c) => {
-    const name = window.prompt('Rename category', c.name);
-    if (name === null || !name.trim() || name.trim() === c.name) return;
-    try {
-      await api.put('/categories/' + c.id, { name: name.trim() });
-      ok('Category renamed.');
-      load();
-    } catch (e) {
-      err(e.response?.data?.error || 'Could not rename category.');
-    }
-  };
+  // ---------- Popup ----------
+  const openDlg = (next, val) => { setDlg(next); setDlgVal(val || ''); setDlgErr(''); setDlgBusy(false); };
+  const closeDlg = () => setDlg(null);
 
-  const deleteCategory = async (c) => {
-    if (!window.confirm('Delete category "' + c.name + '"?')) return;
+  const submitDlg = async () => {
+    if (!dlg || dlgBusy) return;
+    setDlgBusy(true);
     try {
-      await api.delete('/categories/' + c.id);
-      if (String(cat) === String(c.id)) setCat('all');
-      ok(c.name + ' deleted.');
+      if (dlg.type === 'cat-add' || dlg.type === 'cat-rename') {
+        const name = dlgVal.trim();
+        if (!name) { setDlgErr('Enter a category name.'); setDlgBusy(false); return; }
+        if (dlg.type === 'cat-add') {
+          await api.post('/categories', { name });
+          ok(name + ' added.');
+        } else {
+          if (name !== dlg.cat.name) await api.put('/categories/' + dlg.cat.id, { name });
+          ok('Category renamed.');
+        }
+      } else if (dlg.type === 'cat-delete') {
+        await api.delete('/categories/' + dlg.cat.id);
+        if (String(cat) === String(dlg.cat.id)) setCat('all');
+        ok(dlg.cat.name + ' deleted.');
+      } else if (dlg.type === 'prod-delete') {
+        try {
+          await api.delete('/products/' + dlg.prod.id);
+          if (editId === dlg.prod.id) closePanel();
+          ok(dlg.prod.name + ' deleted.');
+        } catch (e) {
+          const text = String(e.response?.data?.error || e.response?.data?.message || '').toLowerCase();
+          if (text.includes('foreign key')) {
+            // product has past orders: ask once more before deleting it with them
+            setDlg({ type: 'prod-force', prod: dlg.prod });
+            setDlgErr('');
+            setDlgBusy(false);
+            return;
+          }
+          throw e;
+        }
+      } else if (dlg.type === 'prod-force') {
+        await api.delete('/products/' + dlg.prod.id + '?force=1');
+        if (editId === dlg.prod.id) closePanel();
+        ok(dlg.prod.name + ' deleted.');
+      }
+      setDlg(null);
+      setDlgBusy(false);
       load();
     } catch (e) {
-      err(e.response?.data?.error || 'Could not delete category.');
+      setDlgErr(e.response?.data?.error || 'Something went wrong. Try again.');
+      setDlgBusy(false);
     }
   };
 
@@ -147,7 +173,7 @@ export default function ManageProducts() {
     }
   };
 
-    const toggleAvailable = async (p) => {
+  const toggleAvailable = async (p) => {
     const next = !p.is_available;
     setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, is_available: next ? 1 : 0 } : x)));
     try {
@@ -163,34 +189,6 @@ export default function ManageProducts() {
     } catch (e) {
       setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, is_available: p.is_available } : x)));
       err('Could not update: ' + (e.response?.data?.error || e.message));
-    }
-  };
-
-  const deleteProduct = async (p) => {
-    if (!window.confirm('Delete "' + p.name + '"?')) return;
-    try {
-      await api.delete('/products/' + p.id);
-      if (editId === p.id) closePanel();
-      ok(p.name + ' deleted.');
-      load();
-    } catch (e) {
-      const text = String(e.response?.data?.error || e.response?.data?.message || '').toLowerCase();
-      if (!text.includes('foreign key')) {
-        err(e.response?.data?.error || 'Could not delete product.');
-        return;
-      }
-      const sure = window.confirm(
-        '"' + p.name + '" is used in past orders.\n\nDelete it together with those orders? This cannot be undone. Use this only for demo or test products.'
-      );
-      if (!sure) return;
-      try {
-        await api.delete('/products/' + p.id + '?force=1');
-        if (editId === p.id) closePanel();
-        ok(p.name + ' deleted.');
-        load();
-      } catch (e2) {
-        err(e2.response?.data?.error || 'Could not delete product.');
-      }
     }
   };
 
@@ -210,15 +208,31 @@ export default function ManageProducts() {
   const activeCat = categories.find((c) => String(c.id) === String(cat));
   const title = q ? 'Search results' : (cat === 'all' ? 'All products' : (activeCat ? activeCat.name : 'Products'));
 
-  const gstOptions = GST_OPTIONS.includes(Number(form.gst_percent))
-    ? GST_OPTIONS
-    : GST_OPTIONS.concat(Number(form.gst_percent)).sort((a, b) => a - b);
-
   const thumb = (p) => {
-    if (isImageUrl(p.image)) return <img className="mp-thumb" src={imgSrc(p.image)} alt="" />;
+    if (isImageUrl(p.image)) {
+      return <img className="mp-thumb" src={imgSrc(p.image)} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />;
+    }
     if (p.image) return <span className="mp-emoji">{p.image}</span>;
     return <span className="mp-thumb mp-thumb-empty"><FaUtensils /></span>;
   };
+
+  const dlgTitle = !dlg ? '' : {
+    'cat-add': 'New category',
+    'cat-rename': 'Rename category',
+    'cat-delete': 'Delete category',
+    'prod-delete': 'Delete product',
+    'prod-force': 'Product has orders',
+  }[dlg.type];
+
+  const dlgButton = !dlg ? '' : {
+    'cat-add': 'Add category',
+    'cat-rename': 'Save',
+    'cat-delete': 'Delete',
+    'prod-delete': 'Delete',
+    'prod-force': 'Delete anyway',
+  }[dlg.type];
+
+  const dlgDanger = !!dlg && (dlg.type === 'cat-delete' || dlg.type === 'prod-delete' || dlg.type === 'prod-force');
 
   return (
     <Layout title="Manage Products">
@@ -242,26 +256,15 @@ export default function ManageProducts() {
                   </button>
                   {on && (
                     <>
-                      <button type="button" className="mp-icon round" onClick={() => renameCategory(c)} aria-label="Rename category"><FaPen /></button>
-                      <button type="button" className="mp-icon round del" onClick={() => deleteCategory(c)} aria-label="Delete category"><FaTrash /></button>
+                      <button type="button" className="mp-icon round" onClick={() => openDlg({ type: 'cat-rename', cat: c }, c.name)} aria-label="Rename category"><FaPen /></button>
+                      <button type="button" className="mp-icon round del" onClick={() => openDlg({ type: 'cat-delete', cat: c })} aria-label="Delete category"><FaTrash /></button>
                     </>
                   )}
                 </span>
               );
             })}
           </div>
-          <div className="mp-addcat">
-            <input
-              type="text"
-              className="mp-input"
-              aria-label="New category name"
-              placeholder="New category"
-              value={newCat}
-              onChange={(e) => setNewCat(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') addCategory(); }}
-            />
-            <button type="button" className="mp-btn line" onClick={addCategory}><FaPlus /> Add</button>
-          </div>
+          <button type="button" className="mp-btn line" onClick={() => openDlg({ type: 'cat-add' })}><FaPlus /> New category</button>
         </section>
 
         <div className="mp-body">
@@ -286,7 +289,7 @@ export default function ManageProducts() {
                 <button type="button" className="mp-btn amber" onClick={openNew}><FaPlus /> Add product</button>
               </div>
             </div>
-            
+
             <div className="mp-card mp-tablebox">
               <div className="mp-table">
                 <div className={rowCls + ' head'}>
@@ -321,7 +324,7 @@ export default function ManageProducts() {
                     </span>
                     <span className="mp-acts">
                       <button type="button" className="mp-icon" onClick={() => openEdit(p)} aria-label="Edit product"><FaPen /></button>
-                      <button type="button" className="mp-icon del" onClick={() => deleteProduct(p)} aria-label="Delete product"><FaTrash /></button>
+                      <button type="button" className="mp-icon del" onClick={() => openDlg({ type: 'prod-delete', prod: p })} aria-label="Delete product"><FaTrash /></button>
                     </span>
                   </div>
                 ))}
@@ -337,7 +340,6 @@ export default function ManageProducts() {
           </main>
 
           {/* Add / edit panel */}
-                    {/* Add / edit panel */}
           {panelOpen && (
             <aside className="mp-card mp-panel">
               <div className="mp-panelhead">
@@ -398,11 +400,67 @@ export default function ManageProducts() {
             </aside>
           )}
         </div>
-         {msg.text && (
+
+        {/* Toast */}
+        {msg.text && (
           <div className={'mp-toast ' + msg.type} role="status" aria-live="polite">
             <span className="mp-toast-i">{msg.type === 'err' ? <FaTriangleExclamation /> : <FaCheck />}</span>
             <span className="mp-toast-t">{msg.text}</span>
             <button type="button" className="mp-toast-x" onClick={() => setMsg({ type: '', text: '' })} aria-label="Dismiss"><FaXmark /></button>
+          </div>
+        )}
+
+        {/* Popup */}
+        {dlg && (
+          <div className="mp-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) closeDlg(); }}>
+            <div className="mp-dialog" role="dialog" aria-modal="true" aria-labelledby="mp-dlg-title">
+              <div className="mp-dialog-title" id="mp-dlg-title">{dlgTitle}</div>
+
+              {(dlg.type === 'cat-add' || dlg.type === 'cat-rename') && (
+                <label className="mp-field">
+                  <span className="mp-sr">Category name</span>
+                  <input
+                    type="text"
+                    className="mp-input"
+                    placeholder="e.g. Desserts"
+                    value={dlgVal}
+                    onChange={(e) => { setDlgVal(e.target.value); setDlgErr(''); }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') submitDlg(); }}
+                    autoFocus
+                  />
+                </label>
+              )}
+
+              {dlg.type === 'cat-delete' && (
+                <p className="mp-dialog-text">
+                  Delete <b>{dlg.cat.name}</b>? A category that still has products cannot be deleted.
+                </p>
+              )}
+
+              {dlg.type === 'prod-delete' && (
+                <p className="mp-dialog-text">Delete <b>{dlg.prod.name}</b>?</p>
+              )}
+
+              {dlg.type === 'prod-force' && (
+                <p className="mp-dialog-text">
+                  <b>{dlg.prod.name}</b> is used in past orders. Delete it together with those orders? This cannot be undone. Use this only for demo or test products.
+                </p>
+              )}
+
+              <div className="mp-formerr" aria-live="polite">{dlgErr}</div>
+
+              <div className="mp-dialog-actions">
+                <button type="button" className="mp-btn line big" onClick={closeDlg}>Cancel</button>
+                <button
+                  type="button"
+                  className={'mp-btn big grow ' + (dlgDanger ? 'danger' : 'amber')}
+                  onClick={submitDlg}
+                  disabled={dlgBusy}
+                >
+                  {dlgBusy ? 'Please wait...' : dlgButton}
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>

@@ -119,3 +119,12 @@
 .mp .mp-toast-x:hover{background:rgba(255,255,255,.28)}
 @keyframes mp-toast-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.mp .mp-toast{animation:none}}
+.mp .mp-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(42,18,48,.45)}
+.mp .mp-dialog{width:min(420px,100%);background:#FFFCF7;border-radius:24px;padding:24px;box-shadow:0 24px 48px rgba(42,18,48,.3);display:flex;flex-direction:column;gap:14px;animation:mp-toast-in .2s ease-out}
+.mp .mp-dialog-title{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.mp .mp-dialog-text{margin:0;font-size:15px;line-height:1.5;color:#2A1230}
+.mp .mp-dialog .mp-input{min-height:54px;border-radius:16px;padding:0 16px;font-size:16px;background:#FFFDF8}
+.mp .mp-dialog-actions{display:flex;gap:10px;margin-top:4px}
+.mp .mp-btn.danger{background:#B3261E;color:#FFFFFF;border-color:#B3261E;min-height:52px;border-radius:14px;font-size:16px}
+.mp .mp-btn.danger:hover{background:#951F18;border-color:#951F18}
+.mp .mp-btn.amber.big{min-height:52px}
