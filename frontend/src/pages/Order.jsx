@@ -45,7 +45,6 @@ export default function Order() {
   const [discount, setDiscount] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openNotes, setOpenNotes] = useState({}); // product_id -> true
-
   const [orderType, setOrderType] = useState('Dine-in'); // Dine-in | Room-service | Takeaway
   const [tables, setTables] = useState([]);
   const [tableId, setTableId] = useState(null);
@@ -59,7 +58,7 @@ export default function Order() {
   const [activeIndex, setActiveIndex] = useState(-1);
 
   const UPI_ID = '9624427842@jupiteraxis'; // ⚠️ તમારો actual UPI ID અહીં નાખો
-  const UPI_NAME = 'Restaurant POS'; // તમારા restaurant નું નામ
+  const UPI_NAME = 'Restaurant POS';
 
   const usesTables = SHOW_TABLES && !!user?.uses_tables; // restaurant-level setting (inprinto_pos_master.restaurants.uses_tables)
   const isAdmin = user?.role === 'admin';
@@ -472,48 +471,34 @@ export default function Order() {
         </div>
       )}
 
-      {bill && (
+            {bill && (
         <div className="modal-overlay" onClick={() => setBill(null)}>
           <div className="modal-box" onClick={e => e.stopPropagation()}>
             <div id="bill">
               <div className="center">
-                <b>🍽️ InPrintOrder Restaurant</b><br />
+                <b>{'\u{1F37D}\uFE0F'} {restName || 'Restaurant'}</b><br />
                 Ahmedabad, Gujarat
               </div>
               <hr />
-              <div>{bill.order_no} · {formatDateTime(bill.ts)}</div>
-              <div>Cashier: {bill.cashier} · {bill.orderType}{bill.tableNo ? ` (Table ${bill.tableNo})` : ''}{bill.roomNo ? ` (Room ${bill.roomNo})` : ''}</div>
+              <div>{bill.order_no} {'\u00B7'} {formatDateTime(bill.ts)}</div>
+              <div>Cashier: {bill.cashier} {'\u00B7'} {bill.orderType}{bill.tableNo ? ` (Table ${bill.tableNo})` : ''}{bill.roomNo ? ` (Room ${bill.roomNo})` : ''}</div>
               <hr />
               {bill.items.map((i, idx) => (
                 <div className="line" key={idx}>
-                  <span>{i.name} × {i.qty}{i.note ? ` (${i.note})` : ''}</span>
-                  <span>₹{(i.price * i.qty).toFixed(2)}</span>
+                  <span>{i.name} {'\u00D7'} {i.qty}{i.note ? ` (${i.note})` : ''}</span>
+                  <span>{'\u20B9'}{(i.price * i.qty).toFixed(2)}</span>
                 </div>
               ))}
               <hr />
-              <div className="line"><span>Subtotal</span><span>₹{bill.subtotal.toFixed(2)}</span></div>
-              <div className="line"><span>Discount</span><span>−₹{bill.discount.toFixed(2)}</span></div>
-              <div className="line"><span>GST</span><span>₹{bill.tax.toFixed(2)}</span></div>
-              <div className="line grand"><span>TOTAL</span><span>₹{bill.total.toFixed(2)}</span></div>
+              <div className="line"><span>Subtotal</span><span>{'\u20B9'}{bill.subtotal.toFixed(2)}</span></div>
+              <div className="line"><span>Discount</span><span>{'\u2212\u20B9'}{bill.discount.toFixed(2)}</span></div>
+              <div className="line"><span>GST</span><span>{'\u20B9'}{bill.tax.toFixed(2)}</span></div>
+              <div className="line grand"><span>TOTAL</span><span>{'\u20B9'}{bill.total.toFixed(2)}</span></div>
               <hr />
               <div className="center">
                 Paid by {bill.pay}<br />
-                Thank You! Please visit us again. 🙏
+                Thank You! Please visit us again.
               </div>
-            </div>
-            <hr />
-            {bill.pay === 'UPI' && (
-              <div className="center" style={{ margin: '10px 0' }}>
-                <QRCodeSVG
-                  value={`upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(UPI_NAME)}&am=${bill.total.toFixed(2)}&cu=INR&tn=Order ${bill.order_no}`}
-                  size={150}
-                />
-                <p style={{ fontSize: 12, color: 'var(--mu)', marginTop: 6 }}>Scan and ₹{bill.total.toFixed(2)} pay</p>
-              </div>
-            )}
-            <div className="center">
-              Paid by {bill.pay}<br />
-              Thank You! Please visit us again. 🙏
             </div>
           </div>
         </div>

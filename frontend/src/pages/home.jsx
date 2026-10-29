@@ -63,9 +63,9 @@ const steps = [
 ];
 
 const plans = [
-  { name: 'Starter', feats: ['Order and billing', 'Thermal receipt printing', 'Menu management'] },
-  { name: 'Growth', pop: true, feats: ['Everything in Starter', 'Table management', 'Inventory management', 'Sales reports'] },
-  { name: 'Pro', feats: ['Everything in Growth', 'Priority support', 'Help with setup'] },
+  { name: 'Starter', feats: ['Order and billing', 'Thermal receipt printing', 'Menu management', 'Sales reports' ] },
+ // { name: 'Growth', pop: true, feats: ['Everything in Starter', 'Table management', 'Inventory management', 'Sales reports'] },
+  // { name: 'Pro', feats: ['Everything in Growth', 'Priority support', 'Help with setup'] },
 ];
 
 export default function Home() {
@@ -176,7 +176,7 @@ export default function Home() {
             <a href="#enquiry" title="Enquiry">Enquiry</a>
           </nav>
           <div className="hm-actions">
-            <button type="button" className="hm-btn hm-btn-outline" onClick={openLogin}>Login</button>
+            <button type="button" className="hm-btn hm-btn-outline" onClick={openLogin} style={{ display: 'none' }}>Login</button>
             <a href="#enquiry" title="Get a free demo" className="hm-btn hm-btn-solid">Get a free demo</a>
           </div>
         </div>
@@ -314,18 +314,12 @@ export default function Home() {
                   <div className="hm-plan-name">{p.name}</div>
                   {p.pop && <div className="hm-badge">MOST POPULAR</div>}
                 </div>
-                <div className="hm-price"><strong>&#8377; [PRICE]</strong><span>/ month</span></div>
+                <div className="hm-price"><strong>&#8377; 1000</strong><span>/ month</span></div>
                 <div className="hm-feats">
                   {p.feats.map(t => <span key={t} className="hm-feat"><Check />{t}</span>)}
                 </div>
                 <div className="hm-grow" />
-                <a 
-  href="#enquiry" 
-  title={`Choose ${p.name}`} 
-  className={`hm-btn hm-btn-block ${p.pop ? 'hm-btn-amber' : 'hm-btn-outline'}`}
->
-  Choose {p.name}
-</a>
+                <a href="#enquiry" title={`Choose ${p.name}`} className={`hm-btn hm-btn-block ${p.pop ? 'hm-btn-amber' : 'hm-btn-outline'}`}>Choose {p.name}</a>
               </div>
             ))}
           </div>
@@ -434,7 +428,7 @@ export default function Home() {
             <div className="hm-fcol">
               <h4>COMPANY</h4>
               <a href="#pricing" title='Pricing'>Pricing</a><a href="#enquiry" title='Enquiry'>Enquiry</a>
-              <button type="button" className="hm-linkbtn" onClick={openLogin}>Login</button>
+              <button type="button" className="hm-linkbtn" onClick={openLogin} style={{ display: 'none' }}>Login</button>
             </div>
           </div>
           <div className="hm-copy">
