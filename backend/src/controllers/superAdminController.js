@@ -25,6 +25,26 @@ function cleanOwner(b, required) {
   return { owner_name, owner_email: owner_email || null, owner_phone: digits || null };
 }
 
+// Owner email / mobile must be unique, because they can be used to log in.
+async function contactTaken(o, code, excludeId) {
+  if (o.owner_email) {
+    const [r] = await masterPool.query(
+      'SELECT id FROM restaurants WHERE LOWER(owner_email) = ? AND id <> ?', [o.owner_email, excludeId || 0]);
+    if (r.length) return 'This email is already registered for another restaurant.';
+  }
+  if (o.owner_phone) {
+    const [r] = await masterPool.query(
+      'SELECT id FROM restaurants WHERE owner_phone = ? AND id <> ?', [o.owner_phone, excludeId || 0]);
+    if (r.length) return 'This mobile number is already registered for another restaurant.';
+  }
+  if (code) {
+    const [s] = await masterPool.query(
+      'SELECT id FROM super_admins WHERE username IN (?, ?)', [code, 'admin_' + code]);
+    if (s.length) return 'This restaurant code is not available.';
+  }
+  return '';
+}
+
 exports.login = async (req, res, next) => {
   try {
     const { username, password } = req.body;
@@ -61,6 +81,9 @@ exports.updateSubscription = async (req, res, next) => {
     const o = cleanOwner(req.body, false);
     if (o.error) return res.status(400).json({ error: o.error });
 
+     const taken = await contactTaken(o, null, Number(req.params.id));
+    if (taken) return res.status(400).json({ error: taken });
+
     await masterPool.query(
       `UPDATE restaurants
        SET subscription_status = ?, subscription_expiry = ?,
@@ -92,6 +115,9 @@ exports.createRestaurant = async (req, res, next) => {
 
     const o = cleanOwner(req.body, true);
     if (o.error) return res.status(400).json({ error: o.error });
+
+    const taken = await contactTaken(o, code, 0);
+    if (taken) return res.status(400).json({ error: taken });
 
     const [existing] = await masterPool.query(
       'SELECT id FROM restaurants WHERE code = ? OR db_name IN (?, ?)',

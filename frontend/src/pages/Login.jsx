@@ -1,99 +1,102 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import ForgotPasswordModal from '../components/ForgotPasswordModal';
-import NotFound from './NotFound';
-import { FaEye, FaEyeSlash } from 'react-icons/fa6';
 import './Login.css';
 
-function Logo() {
-  return (
-    <svg width="64" height="58" viewBox="0 2 96 88" role="img" aria-label="inprintorder logo">
-      <path d="M26 18L31 12L36 18L41 12L46 18L51 12L56 18L61 12L66 18L70 14V56H26Z" fill="#F4A300" />
-      <rect x="32" y="26" width="30" height="6" rx="3" fill="#4B1E4D" />
-      <rect x="32" y="37" width="22" height="6" rx="3" fill="#4B1E4D" />
-      <rect x="8" y="46" width="80" height="36" rx="9" fill="#4B1E4D" />
-      <circle cx="23" cy="67" r="4.5" fill="#F4A300" />
-      <rect x="58" y="63" width="22" height="8" rx="4" fill="#7E4A82" />
-    </svg>
-  );
-}
-
 export default function Login() {
-  const { code } = useParams();
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [restaurant, setRestaurant] = useState(null);
-  const [invalid, setInvalid] = useState(false);
+  const params = useParams();
+  const code = params.code || params.slug || ''; // empty on /login
   const navigate = useNavigate();
   const { login } = useAuth();
-  const [showPassword, setShowPassword] = useState(false);
-  const [showForgot, setShowForgot] = useState(false);
+
+  const [restaurant, setRestaurant] = useState('');
+  const [notFound, setNotFound] = useState(false);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
+  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
 
   useEffect(() => {
-    let alive = true;
-    api.get(`/auth/restaurant/${encodeURIComponent(code)}`)
-      .then((res) => { if (alive) setRestaurant(res.data); })
-      .catch((e) => { if (alive && e.response?.status === 404) setInvalid(true); });
-    return () => { alive = false; };
+    if (!code) return;
+    api.get('/auth/restaurant/' + code)
+      .then((res) => setRestaurant(res.data.name))
+      .catch((e) => { if (e.response?.status === 404) setNotFound(true); });
   }, [code]);
 
-  const handleLogin = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-
-    if (!username.trim() && !password.trim()) {
-      setError('Please enter both username and password');
+    if (!username.trim() || !password) {
+      setError(code ? 'Enter your username and password.' : 'Enter your username, mobile number or email, and password.');
       return;
     }
-    if (!username.trim()) {
-      setError('Please enter your username');
-      return;
-    }
-    if (!password.trim()) {
-      setError('Please enter your password');
-      return;
-    }
-
-    setError('');
     setBusy(true);
+    setError('');
     try {
-      const res = await api.post('/auth/login', { username, password, restaurant_code: code });
-      login(res.data.token, res.data.user);
-      localStorage.setItem('restaurantCode', code);
-      setPassword('');
-      navigate(res.data.user.role === 'admin' ? '/dashboard' : '/order', { replace: true });
+      const body = { username: username.trim(), password };
+      if (code) body.restaurant_code = code;
+      const res = await api.post('/auth/login', body);
+      const { token, user } = res.data;
+
+      if (user.role === 'superadmin') {
+        localStorage.setItem('superAdminToken', token);
+        navigate('/super-admin/dashboard');
+        return;
+      }
+
+      login(token, user);
+      localStorage.setItem('restaurantCode', user.restaurant_code || code);
+      navigate(user.role === 'admin' ? '/dashboard' : '/order', { replace: true });
     } catch (ex) {
-      setError(ex.response?.data?.error || 'Login failed. Please try again.');
+      setError(ex.response?.data?.error || 'Could not log in. Try again.');
+    } finally {
       setBusy(false);
     }
   };
 
-  if (invalid) return <NotFound />;
+  if (notFound) {
+    return (
+      <div className="lg">
+        <div className="lg-card">
+          <div className="lg-word">in<b>print</b>order</div>
+          <p className="lg-nf">Restaurant not found. Check the link or log in from the main page.</p>
+          <Link to="/login" className="lg-go lg-linkbtn">Go to login</Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="lg">
-      <form className="lg-card" onSubmit={handleLogin} noValidate>
+      <form className="lg-card" onSubmit={submit} noValidate>
         <div className="lg-brand">
-          <Logo />
+          <svg width="64" height="58" viewBox="0 2 96 88" role="img" aria-label="inprintorder logo">
+            <path d="M26 18L31 12L36 18L41 12L46 18L51 12L56 18L61 12L66 18L70 14V56H26Z" fill="#F4A300" />
+            <rect x="32" y="26" width="30" height="6" rx="3" fill="#4B1E4D" />
+            <rect x="32" y="37" width="22" height="6" rx="3" fill="#4B1E4D" />
+            <rect x="8" y="46" width="80" height="36" rx="9" fill="#4B1E4D" />
+            <circle cx="23" cy="67" r="4.5" fill="#F4A300" />
+            <rect x="58" y="63" width="22" height="8" rx="4" fill="#7E4A82" />
+          </svg>
           <div className="lg-word">in<b>print</b>order</div>
           <div className="lg-tag">ORDER. PRINT. BILL.</div>
-          {restaurant && <div className="lg-rest">{restaurant.name}</div>}
+          {restaurant && <div className="lg-name">{restaurant}</div>}
         </div>
 
         <div className="lg-fields">
           <label>
-            <span className="lg-sr">Username</span>
+            <span className="lg-sr">{code ? 'Username' : 'Username, mobile number or email'}</span>
             <input
               type="text"
-              className="lg-input"
-              placeholder="Username"
+              className="lg-inp"
+              placeholder={code ? 'Username' : 'Username, mobile number or email'}
               autoComplete="username"
+              autoFocus
               value={username}
               onChange={(e) => { setUsername(e.target.value); setError(''); }}
-              autoFocus
             />
           </label>
 
@@ -101,37 +104,35 @@ export default function Login() {
             <label>
               <span className="lg-sr">Password</span>
               <input
-                type={showPassword ? 'text' : 'password'}
-                className="lg-input lg-input-pw"
+                type={show ? 'text' : 'password'}
+                className="lg-inp"
                 placeholder="Password"
                 autoComplete="current-password"
+                style={{ paddingRight: 56 }}
                 value={password}
                 onChange={(e) => { setPassword(e.target.value); setError(''); }}
               />
             </label>
-            <button
-              type="button"
-              className="lg-eye"
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-            >
-              {showPassword ? <FaEyeSlash /> : <FaEye />}
+            <button type="button" className="lg-eye" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>
+              {show ? (
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 3l18 18" /><path d="M10.6 6.1A10.8 10.8 0 0 1 12 6c5 0 9 4 10 6-.5 1-1.6 2.5-3.2 3.7" /><path d="M6.6 6.6C4.4 8 2.8 10.2 2 12c1 2 5 6 10 6 1.5 0 2.8-.3 4-.8" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+              ) : (
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+              )}
             </button>
           </div>
         </div>
 
-        <div className="lg-err" role="alert" aria-live="polite">{error}</div>
+        <div className="lg-err" aria-live="polite">{error}</div>
 
-        <button type="submit" className="lg-login" disabled={busy}>{busy ? 'Signing in...' : 'Login'}</button>
+        <button type="submit" className="lg-go" disabled={busy}>{busy ? 'Please wait...' : 'Login'}</button>
 
-        <div className="lg-forgot-row">
-          <button type="button" className="lg-forgot" onClick={() => setShowForgot(true)}>
-            Forgot your password?
-          </button>
+        <div className="lg-forgot">
+          <button type="button" className="lg-link" onClick={() => setForgot(true)}>Forgot your password?</button>
         </div>
       </form>
 
-      {showForgot && <ForgotPasswordModal onClose={() => setShowForgot(false)} />}
+      {forgot && <ForgotPasswordModal restaurantCode={code} onClose={() => setForgot(false)} />}
     </div>
   );
 }

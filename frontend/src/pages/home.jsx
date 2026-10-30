@@ -1,434 +1,512 @@
-﻿import api from '../api/axios';
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import ComingSoonPopup from '../components/ComingSoonPopup';
+﻿import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import api from '../api/axios';
 import './Home.css';
 
-const Svg = ({ size = 24, sw = 2, fill = 'none', stroke = 'currentColor', children }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={stroke} strokeWidth={sw}
-       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
-);
+const P = {
+  check: 'M5 12l5 5 9-10',
+  print: 'M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M7 14h10v7H7z',
+  cart: 'M3 4h2l2.4 11h10.2L20 7H6.2M9 20.5v.01M17 20.5v.01',
+  shield: 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z',
+  users: 'M16 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 20v-2a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8',
+  chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  food: 'M7 3v8a2 2 0 0 0 2 2v8M11 3v6M5 3v6M17 3c-2 2-3 5-3 8h3v10',
+  cup: 'M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h2a2 2 0 0 1 0 5h-2M8 3v2M12 3v2',
+  cloud: 'M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 8.5a4.5 4.5 0 0 1 .5 9.5z',
+  truck: 'M3 16V7h11v9M14 10h4l3 3v3h-2M7 18.5a1.5 1.5 0 1 0 0 .01M17 18.5a1.5 1.5 0 1 0 0 .01',
+  bakery: 'M4 14c0-4 3-7 8-7s8 3 8 7v3H4zM9 10v3M12 9v4M15 10v3',
+  ice: 'M8 11a4 4 0 0 1 8 0zM8 11l4 10 4-10',
+  bar: 'M4 4h16l-8 9zM12 13v7M8 20h8',
+  bill: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  box: 'M21 8l-9-5-9 5v8l9 5 9-5zM3.3 7.5L12 12.5l8.7-5M12 22V12.5',
+  menu: 'M4 6h16M4 12h16M4 18h10',
+  grid: 'M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z',
+  mail: 'M3 7l9 6 9-6M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
+  phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z',
+  pin: 'M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+  close: 'M6 6l12 12M18 6L6 18',
+  burger: 'M4 7h16M4 12h16M4 17h16',
+  up: 'M6 14l6-6 6 6',
+  insta: 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+};
 
-const Check = ({ size = 20 }) => (
-  <span className="hm-check"><Svg size={size} sw={3}><polyline points="4,12 10,18 20,6" /></Svg></span>
-);
-
-function Logo({ footer }) {
-  const c = footer
-    ? { top: '#FFF8EC', body: '#F4A300', bar: '#4B1E4D', dot: '#4B1E4D' }
-    : { top: '#F4A300', body: '#4B1E4D', bar: '#2A1230', dot: '#F4A300' };
+function Ic({ d, s = 24, w = 2 }) {
   return (
-    <svg width="46" height="42" viewBox="0 2 96 88" role="img" aria-label="inprintorder logo">
-      <path d="M26 18L31 12L36 18L41 12L46 18L51 12L56 18L61 12L66 18L70 14V56H26Z" fill={c.top} />
-      <rect x="32" y="26" width="30" height="6" rx="3" fill="#4B1E4D" />
-      <rect x="32" y="37" width="22" height="6" rx="3" fill="#4B1E4D" />
-      <rect x="8" y="46" width="80" height="36" rx="9" fill={c.body} />
-      <rect x="15" y="46" width="66" height="7" rx="3.5" fill={c.bar} />
-      <circle cx="23" cy="67" r="4.5" fill={c.dot} />
+    <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
     </svg>
   );
 }
 
-const heroTicks = ['Thermal receipt printing', 'Works in your browser', 'Phone, tablet or PC'];
-const strip = ['Fast counter billing', 'Table-wise orders', 'Menu and stock control', 'Daily sales reports'];
+function Tick({ children }) {
+  return <span className="hm-tick"><span className="hm-check"><Ic d={P.check} s={16} w={3} /></span>{children}</span>;
+}
 
-const solutions = [
-  { title: 'Restaurant', text: 'Table-wise orders, quick bills and kitchen printing, so every table is served on time.',
-    icon: <><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10" /><path d="M17 21V3c-2.5 1.5-4 4.5-4 8h4" /></> },
-  { title: 'Cafe', text: 'Fast counter billing for busy hours, with a menu your staff can learn in minutes.',
-    icon: <><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z" /><path d="M16 10h2a2 2 0 0 1 0 4h-2" /><path d="M8 2v3M12 2v3" /></> },
-  { title: 'Cloud kitchen', text: 'Order handling for kitchens with no dining room: take the order, print it, pack it.',
-    icon: <path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1 0 9Z" /> },
+function Logo({ dark }) {
+  return (
+    <svg width="40" height="36" viewBox="0 2 96 88" role="img" aria-label="inprintorder logo">
+      <path d="M26 18L31 12L36 18L41 12L46 18L51 12L56 18L61 12L66 18L70 14V56H26Z" fill="#F4A300" />
+      <rect x="32" y="26" width="30" height="6" rx="3" fill={dark ? '#FFF8EC' : '#4B1E4D'} />
+      <rect x="32" y="37" width="22" height="6" rx="3" fill={dark ? '#FFF8EC' : '#4B1E4D'} />
+      <rect x="8" y="46" width="80" height="36" rx="9" fill={dark ? '#F4A300' : '#4B1E4D'} />
+      <circle cx="23" cy="67" r="4.5" fill={dark ? '#2A1230' : '#F4A300'} />
+      <rect x="58" y="63" width="22" height="8" rx="4" fill={dark ? '#2A1230' : '#7E4A82'} />
+    </svg>
+  );
+}
+
+function Brand({ dark }) {
+  return (
+    <a href="#top" className="hm-brand">
+      <Logo dark={dark} />
+      <span className="hm-brand-name">in<b>print</b>order</span>
+    </a>
+  );
+}
+
+const NAV = [
+  ['Solutions', '#solutions'], ['Features', '#features'], ['How it works', '#how'],
+  ['Pricing', '#pricing'], ['Enquiry', '#enquiry'],
 ];
 
-const features = [
-  { title: 'Order and billing', text: 'Pick items, add them to the bill and print it in a few taps. No hand calculations, no mistakes at the counter.',
-    icon: <><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2Z" /><line x1="9" y1="9" x2="15" y2="9" /><line x1="9" y1="13" x2="15" y2="13" /></> },
-  { title: 'Inventory management', text: 'Keep track of your stock and see what is running low, so you reorder before you run out.',
-    icon: <><path d="M21 8 12 3 3 8v8l9 5 9-5Z" /><polyline points="3,8 12,13 21,8" /><line x1="12" y1="13" x2="12" y2="21" /></> },
-  { title: 'Menu management', text: 'Create categories, set prices in \u20B9, add photos and switch items off when they sell out. You update it yourself, any time.',
-    icon: <><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="13" y2="18" /></> },
-  { title: 'Table management', text: 'Run orders table by table, so you always know which table ordered what and which bill is still open.',
-    icon: <><rect x="3" y="8" width="18" height="5" rx="2" /><line x1="6" y1="13" x2="6" y2="19" /><line x1="18" y1="13" x2="18" y2="19" /></> },
-  { title: 'Thermal receipt printing', text: 'Print bills straight to your thermal printer, the same way every busy counter does.',
-    icon: <><path d="M6 9V3h12v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><rect x="7" y="14" width="10" height="7" /></> },
-  { title: 'Sales reports', text: 'See how the day went without waiting for closing time, and spot what sells best.',
-    icon: <><path d="M3 3v18h18" /><polyline points="7,15 11,10 14,13 20,6" /></> },
+const STRIP = ['Fast counter billing', 'Table-wise orders', 'Menu and stock control', 'Daily sales reports'];
+
+const ABOUT = [
+  ['One easy screen', 'Pick items, take payment and print the bill without switching apps.', P.cart],
+  ['Private per restaurant', 'A separate database and separate logins for every business.', P.shield],
+  ['Admin and cashier roles', 'Owners control everything. Cashiers see only the order screen.', P.users],
+  ['Clear sales records', 'Every order is saved, so you always know what sold and when.', P.chart],
 ];
 
-const steps = [
-  { title: 'Take the order', text: 'Pick items from your menu and add them to the table or counter order.' },
-  { title: 'Print the bill', text: 'Send the bill straight to your thermal printer and hand it to the customer.' },
-  { title: 'Check your reports', text: 'See sales and stock at a glance, any time of the day.' },
+const AUD = [
+  ['Restaurant', 'Table-wise orders, quick bills and kitchen printing, so every table is served on time.', P.food],
+  ['Cafe', 'Fast counter billing for busy hours, with a menu your staff can learn in minutes.', P.cup],
+  ['Cloud kitchen', 'Order handling for kitchens with no dining room: take the order, print it, pack it.', P.cloud],
+  ['Food truck', 'Quick billing from a small counter on wheels, on the phone or tablet you already carry.', P.truck],
+  ['Bakery', 'Bill cakes, breads and snacks fast, and keep your menu and prices up to date.', P.bakery],
+  ['Ice cream parlour', 'Handle long queues with a simple screen for flavours, sizes and toppings.', P.ice],
+  ['Pub and bar', 'Run tab-wise and table-wise orders in the evening rush, with clear bills for every table.', P.bar],
 ];
 
-const plans = [
-  { name: 'Starter', feats: ['Order and billing', 'Thermal receipt printing', 'Menu management', 'Sales reports' ] },
- // { name: 'Growth', pop: true, feats: ['Everything in Starter', 'Table management', 'Inventory management', 'Sales reports'] },
-  // { name: 'Pro', feats: ['Everything in Growth', 'Priority support', 'Help with setup'] },
+const FEAT = [
+  ['Order and billing', 'Pick items, add them to the bill and print it in a few taps. No hand calculations, no mistakes at the counter.', P.bill],
+  ['Inventory management', 'Keep track of your stock and see what is running low, so you reorder before you run out.', P.box],
+  ['Menu management', 'Create categories, set prices in \u20B9, add photos and switch items off when they sell out. You update it yourself, any time.', P.menu],
+  ['Table management', 'Run orders table by table, so you always know which table ordered what and which bill is still open.', P.grid],
+  ['Thermal receipt printing', 'Print bills straight to your thermal printer, the same way every busy counter does.', P.print],
+  ['Sales reports', 'See how the day went without waiting for closing time, and spot what sells best.', P.chart],
 ];
+
+const WHY = [
+  ['Simple for your staff', 'A clean screen with large buttons. New cashiers can start billing on day one.'],
+  ['Your data stays yours', 'Every restaurant has its own private database and its own logins.'],
+  ['Safe password recovery', 'Forgot a password? A one-time code goes to the owner\u2019s registered email.'],
+  ['No special hardware', 'Runs in a web browser on the phone, tablet or PC you already have at the counter.'],
+];
+
+const STEPS = [
+  ['Take the order', 'Pick items from your menu and add them to the table or counter order.'],
+  ['Print the bill', 'Send the bill straight to your thermal printer and hand it to the customer.'],
+  ['Check your reports', 'See sales and stock at a glance, any time of the day.'],
+];
+
+const PLAN = ['Order and billing', 'Thermal receipt printing', 'Menu management', 'Sales reports'];
+
+const FAQ = [
+  ['Do I need to install anything?', 'No. inprintorder runs in your web browser on a phone, tablet or PC. Open the login page, sign in and start taking orders.'],
+  ['Can my cashier and I use different logins?', 'Yes. The owner gets an admin login with full access. Cashiers get their own logins that only show the order screen and their own orders.'],
+  ['How do I log in?', 'Use one login page. Enter your username, your registered mobile number or your owner email, then your password.'],
+  ['What if I forget my password?', 'Choose \u201CForgot your password?\u201D on the login page. Enter your registered mobile or email and we will send a one-time code to the owner\u2019s email.'],
+  ['Does it work for a cafe without tables?', 'Yes. Table management can be turned off for counter-only businesses, so the order screen stays simple.'],
+];
+
+const TYPES = ['Restaurant', 'Cafe', 'Cloud kitchen', 'Food truck', 'Bakery', 'Ice cream parlour', 'Pub and bar'];
+const EMPTY = { name: '', phone: '', business_type: 'Restaurant', city: '', email: '', message: '' };
 
 export default function Home() {
-  const navigate = useNavigate();
-  const [loginOpen, setLoginOpen] = useState(false);
-  const [code, setCode] = useState('');
-  const [errors, setErrors] = useState({});
-  const [sending, setSending] = useState(false);
-  const [formError, setFormError] = useState('');
-
+  const [menu, setMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [showTop, setShowTop] = useState(false);
+  const [open, setOpen] = useState(0);
+  const [f, setF] = useState(EMPTY);
+  const [errs, setErrs] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [fail, setFail] = useState('');
 
   useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 8);
-      setShowTop(y > 400);
-    };
+    const onScroll = () => { setScrolled(window.scrollY > 8); setShowTop(window.scrollY > 500); };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
-
   useEffect(() => {
-    const old = document.title;
-    document.title = 'inprintorder: POS for restaurants, cafes and cloud kitchens';
-    return () => { document.title = old; };
-  }, []);
+    document.body.style.overflow = menu ? 'hidden' : '';
+    const onKey = (e) => { if (e.key === 'Escape') setMenu(false); };
+    const onResize = () => { if (window.innerWidth > 1024) setMenu(false); };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+      document.body.style.overflow = '';
+    };
+  }, [menu]);
 
-  useEffect(() => {
-    if (window.location.hash) {
-      const el = document.querySelector(window.location.hash);
-      if (el) el.scrollIntoView();
-    }
-  }, []);
-
-  const goLogin = (e) => {
-    e.preventDefault();
-    const c = code.trim();
-    if (c) navigate(`/${encodeURIComponent(c)}/login`);
+  const set = (k) => (e) => {
+    setF({ ...f, [k]: e.target.value });
+    setErrs({ ...errs, [k]: '' });
+    setFail('');
+    setDone(false);
   };
 
-  const validateEnquiry = (f) => {
-    const err = {};
-    const name = String(f.get('name') || '').trim();
-    const phone = String(f.get('phone') || '').replace(/[\s-]/g, '').replace(/^(\+91|91|0)(?=\d{10}$)/, '');
-    const email = String(f.get('email') || '').trim();
-    if (name.length < 2) err.name = 'Please enter your name.';
-    if (!/^[6-9]\d{9}$/.test(phone)) err.phone = 'Enter a valid 10-digit mobile number.';
-    if (!f.get('type')) err.type = 'Please select your business type.';
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) err.email = 'Enter a valid email address.';
-    return err;
-  };
-
-  const submitEnquiry = async (e) => {
+  const send = async (e) => {
     e.preventDefault();
-    if (sending) return;
-    const form = e.target;
-    const f = new FormData(form);
-    const err = validateEnquiry(f);
-    setErrors(err);
-    setFormError('');
-    const first = Object.keys(err)[0];
-    if (first) {
-      const el = form.querySelector(`[name="${first}"]`);
-      if (el) el.focus();
-      return;
-    }
-    setSending(true);
+    const er = {};
+    if (!f.name.trim()) er.name = 'Please enter your name.';
+    if (f.phone.replace(/\D/g, '').length < 10) er.phone = 'Enter a valid 10-digit phone number.';
+    if (f.email.trim() && !/^\S+@\S+\.\S+$/.test(f.email.trim())) er.email = 'Enter a valid email address.';
+    setErrs(er);
+    if (Object.keys(er).length) return;
+
+    setBusy(true);
+    setFail('');
     try {
       await api.post('/auth/enquiry', {
-        name: f.get('name'),
-        phone: f.get('phone'),
-        type: f.get('type'),
-        city: f.get('city') || '',
-        email: f.get('email') || '',
-        message: f.get('message') || '',
-        website: f.get('website') || '',
+        name: f.name.trim(),
+        phone: f.phone.trim(),
+        business_type: f.business_type,
+        city: f.city.trim(),
+        email: f.email.trim(),
+        message: f.message.trim(),
       });
-      form.reset();
-      navigate('/thank-you', { state: { enquiry: true } });
+      setF(EMPTY);
+      setDone(true);
     } catch (ex) {
-      setFormError(ex.response?.data?.message || 'Something went wrong. Please try again, or email hello@inprintorder.com');
+      setFail(ex.response?.data?.error || 'Could not send right now. Please email us instead.');
     } finally {
-      setSending(false);
+      setBusy(false);
     }
   };
 
-  const openLogin = () => setLoginOpen(true);
+  const closeMenu = () => setMenu(false);
+  const tab = menu ? 0 : -1;
 
   return (
     <div className="home" id="top">
-      {/* Header */}
-      <header className={`hm-header${scrolled ? ' scrolled' : ''}`}>
+      {/* HEADER */}
+      <header className={'hm-header' + (scrolled ? ' scrolled' : '')}>
         <div className="hm-header-in">
-          <a href="#top" title="top" className="hm-brand">
-            <Logo />
-            <span className="hm-brand-name">in<b>print</b>order</span>
-          </a>
-          <nav className="hm-nav">
-            <a href="#solutions" title="Solutions">Solutions</a>
-            <a href="#features" title="Features">Features</a>
-            <a href="#how" title="How it works">How it works</a>
-            <a href="#pricing" title="Pricing">Pricing</a>
-            <a href="#enquiry" title="Enquiry">Enquiry</a>
+          <Brand />
+          <nav className="hm-nav" aria-label="Main">
+            {NAV.map(([t, h]) => <a key={t} href={h}>{t}</a>)}
           </nav>
           <div className="hm-actions">
-            <button type="button" className="hm-btn hm-btn-outline" onClick={openLogin} style={{ display: 'none' }}>Login</button>
-            <a href="#enquiry" title="Get a free demo" className="hm-btn hm-btn-solid">Get a free demo</a>
+            <a href="#enquiry" className="hm-btn hm-btn-solid hm-demo">Get a free demo</a>
+            <button type="button" className="hm-burger" aria-label="Open menu" aria-expanded={menu} onClick={() => setMenu(true)}>
+              <Ic d={P.burger} s={26} />
+            </button>
           </div>
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="hm-bg-cream">
+      {/* SIDEBAR */}
+      <div className={'hm-ov' + (menu ? ' on' : '')} onClick={closeMenu} aria-hidden="true" />
+      <aside className={'hm-side' + (menu ? ' on' : '')} aria-label="Menu" aria-hidden={!menu}>
+        <div className="hm-side-top">
+          <Brand />
+          <button type="button" className="hm-x" aria-label="Close menu" onClick={closeMenu} tabIndex={tab}><Ic d={P.close} s={24} /></button>
+        </div>
+        <nav className="hm-side-nav">
+          {NAV.map(([t, h]) => <a key={t} href={h} onClick={closeMenu} tabIndex={tab}>{t}</a>)}
+        </nav>
+        <div className="hm-side-bot">
+          <Link to="/login" className="hm-btn hm-btn-outline hm-btn-block" onClick={closeMenu} tabIndex={tab}>Login</Link>
+          <a href="#enquiry" className="hm-btn hm-btn-solid hm-btn-block" onClick={closeMenu} tabIndex={tab}>Get a free demo</a>
+          <a href="tel:+917043499049" className="hm-side-ph" tabIndex={tab}>+91 70434 99049</a>
+        </div>
+      </aside>
+
+      {/* HERO */}
+      <section className="hm-hero">
         <div className="hm-hero-in">
           <div className="hm-hero-copy">
-            <div className="hm-pill">POS for restaurants, cafes and cloud kitchens</div>
+            <span className="hm-pill">POS for restaurants, cafes, bakeries, bars and more</span>
             <h1 className="hm-h1">Billing that <span>keeps up</span> with your counter.</h1>
             <p className="hm-lead">Take orders, print bills on your thermal printer, and keep your menu and stock in order, all from one simple system.</p>
             <div className="hm-cta">
-              <a href="#enquiry" title="Get a free demo" className="hm-btn hm-btn-solid hm-btn-lg">Get a free demo</a>
-              <a href="#features" title="See features" className="hm-btn hm-btn-outline hm-btn-lg">See features</a>
+              <a href="#enquiry" className="hm-btn hm-btn-solid hm-btn-lg">Get a free demo</a>
+              <a href="#features" className="hm-btn hm-btn-outline hm-btn-lg">See features</a>
             </div>
             <div className="hm-ticks">
-              {heroTicks.map(t => <span key={t} className="hm-tick"><Check />{t}</span>)}
+              <Tick>Thermal receipt printing</Tick>
+              <Tick>Works in your browser</Tick>
+              <Tick>Phone, tablet or PC</Tick>
             </div>
           </div>
 
           <div className="hm-hero-card">
             <div className="hm-order">
-              <div className="hm-order-head">
-                <div className="hm-order-title">New Order</div>
-                <div className="hm-table-tag">Table 4</div>
-              </div>
-              <div className="hm-chips">
-                <div className="hm-chip on">Beverage</div>
-                <div className="hm-chip">Dosa</div>
-                <div className="hm-chip">Starters</div>
-              </div>
+              <div className="hm-order-head"><span className="hm-order-title">New Order</span><span className="hm-table-tag">Table 4</span></div>
+              <div className="hm-chips"><span className="hm-chip on">Beverage</span><span className="hm-chip">Dosa</span><span className="hm-chip">Starters</span></div>
               <div className="hm-items">
-                {[['Filter Coffee', 40], ['Masala Dosa', 90], ['Medu Vada', 60]].map(([n, p]) => (
+                {[['Filter Coffee', '\u20B940'], ['Masala Dosa', '\u20B990'], ['Medu Vada', '\u20B960']].map(([n, p]) => (
                   <div key={n} className="hm-item">
-                    <div><div className="hm-item-name">{n}</div><div className="hm-item-price">&#8377;{p}</div></div>
-                    <div className="hm-plus"><Svg size={16} sw={3}><path d="M12 5v14M5 12h14" /></Svg></div>
+                    <div><div className="hm-item-name">{n}</div><div className="hm-item-price">{p}</div></div>
+                    <span className="hm-plus"><Ic d="M12 5v14M5 12h14" s={18} w={2.6} /></span>
                   </div>
                 ))}
               </div>
               <div className="hm-bill">
-                <div className="hm-bill-row"><span>Filter Coffee x 1</span><span>&#8377;40</span></div>
-                <div className="hm-bill-row"><span>Masala Dosa x 2</span><span>&#8377;180</span></div>
-                <div className="hm-bill-total"><span>Total</span><span>&#8377;220</span></div>
+                <div className="hm-bill-row"><span>Filter Coffee x 1</span><span>{'\u20B9'}40</span></div>
+                <div className="hm-bill-row"><span>Masala Dosa x 2</span><span>{'\u20B9'}180</span></div>
+                <div className="hm-bill-total"><span>Total</span><span>{'\u20B9'}220</span></div>
               </div>
-              <div className="hm-print">
-                <Svg size={22}><path d="M6 9V3h12v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><rect x="7" y="14" width="10" height="7" /></Svg>
-                Print bill
-              </div>
+              <div className="hm-print"><Ic d={P.print} s={20} /> Print bill</div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Strip */}
-      <section className="hm-strip">
-        <div className="hm-strip-in">
-          {strip.map(t => <span key={t} className="hm-tick"><Check size={22} />{t}</span>)}
+      {/* STRIP */}
+      <div className="hm-strip">
+        <div className="hm-strip-in">{STRIP.map((s) => <Tick key={s}>{s}</Tick>)}</div>
+      </div>
+
+      {/* ABOUT */}
+      <section id="about" className="hm-bg-white">
+        <div className="hm-sec-in">
+          <div className="hm-about">
+            <div className="hm-about-copy">
+              <span className="hm-eyebrow">ABOUT INPRINTORDER</span>
+              <h2 className="hm-h2">Billing software made for busy counters.</h2>
+              <p className="hm-sub">inprintorder replaces paper bill books and complicated billing machines with one easy screen. Your staff picks items, takes payment and prints the bill. The owner sees every order and every rupee of sales.</p>
+              <p className="hm-sub">Each restaurant gets its own private login and its own data, so nothing is ever mixed with another business. Admins manage the menu, stock and reports. Cashiers see only what they need to bill fast.</p>
+            </div>
+            <div className="hm-mini-grid">
+              {ABOUT.map(([t, x, ic]) => (
+                <div key={t} className="hm-mini">
+                  <span className="hm-icon-sm"><Ic d={ic} /></span>
+                  <h3>{t}</h3>
+                  <p>{x}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Solutions */}
-      <section id="solutions" className="hm-bg-white">
+      {/* SOLUTIONS = WHO CAN USE IT */}
+      <section id="solutions" className="hm-bg-cream">
         <div className="hm-sec-in">
           <div className="hm-sec-head">
-            <div className="hm-eyebrow">SOLUTIONS</div>
+            <span className="hm-eyebrow">WHO CAN USE IT?</span>
             <h2 className="hm-h2">Made for every kind of food business</h2>
             <p className="hm-sub">Whether you serve at tables, over a counter or from a kitchen with no dining room, inprintorder fits the way you work.</p>
           </div>
-          <div className="hm-grid">
-            {solutions.map(s => (
-              <div key={s.title} className="hm-card hm-card-cream">
-                <div className="hm-icon"><Svg size={30}>{s.icon}</Svg></div>
-                <h3>{s.title}</h3>
-                <p>{s.text}</p>
-                <a href="#enquiry" title='Ask for a demo' className="hm-more">Ask for a demo &rarr;</a>
+          <div className="hm-grid hm-grid3">
+            {AUD.map(([t, x, ic]) => (
+              <div key={t} className="hm-card hm-card-cream">
+                <span className="hm-icon"><Ic d={ic} s={28} /></span>
+                <h3>{t}</h3>
+                <p>{x}</p>
+                <a href="#enquiry" className="hm-more">Ask for a demo &rarr;</a>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Features */}
-      <section id="features" className="hm-bg-cream">
+      {/* FEATURES */}
+      <section id="features" className="hm-bg-white">
         <div className="hm-sec-in">
           <div className="hm-sec-head">
-            <div className="hm-eyebrow">FEATURES</div>
+            <span className="hm-eyebrow">POS SOFTWARE FEATURES</span>
             <h2 className="hm-h2">Everything your counter needs</h2>
             <p className="hm-sub">One system for orders, bills, stock and menu, so you stop switching between notebooks, chats and apps.</p>
           </div>
           <div className="hm-grid">
-            {features.map(f => (
-              <div key={f.title} className="hm-card hm-card-white">
-                <div className="hm-icon-sm"><Svg size={28}>{f.icon}</Svg></div>
-                <h3>{f.title}</h3>
-                <p>{f.text}</p>
+            {FEAT.map(([t, x, ic]) => (
+              <div key={t} className="hm-card hm-card-white">
+                <span className="hm-icon-sm"><Ic d={ic} s={26} /></span>
+                <h3>{t}</h3>
+                <p>{x}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* How it works */}
+      {/* WHY CHOOSE */}
+      <section id="why" className="hm-bg-cream">
+        <div className="hm-sec-in">
+          <div className="hm-about hm-top-al">
+            <div className="hm-about-copy">
+              <span className="hm-eyebrow">WHY CHOOSE INPRINTORDER?</span>
+              <h2 className="hm-h2">Less time billing. More time serving.</h2>
+              <p className="hm-sub">Simple enough that new staff learn it in minutes, and solid enough for the daily rush.</p>
+              <a href="#enquiry" className="hm-btn hm-btn-solid hm-btn-lg hm-self">Get a free demo</a>
+            </div>
+            <div className="hm-why-list">
+              {WHY.map(([t, x]) => (
+                <div key={t} className="hm-why">
+                  <span className="hm-why-tick"><Ic d={P.check} s={20} w={2.8} /></span>
+                  <div><b>{t}</b><span>{x}</span></div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* HOW IT WORKS */}
       <section id="how" className="hm-bg-plum">
         <div className="hm-sec-in">
           <div className="hm-sec-head">
-            <div className="hm-eyebrow">HOW IT WORKS</div>
+            <span className="hm-eyebrow">HOW IT WORKS</span>
             <h2 className="hm-h2">Order. Print. Bill.</h2>
             <p className="hm-sub">Three simple steps, the same every time. New staff can pick it up quickly.</p>
           </div>
           <div className="hm-grid">
-            {steps.map((s, i) => (
-              <div key={s.title} className="hm-card hm-card-line">
-                <div className="hm-num">{i + 1}</div>
-                <h3>{s.title}</h3>
-                <p>{s.text}</p>
+            {STEPS.map(([t, x], i) => (
+              <div key={t} className="hm-card hm-card-line">
+                <span className="hm-num">{i + 1}</span>
+                <h3>{t}</h3>
+                <p>{x}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Pricing */}
+      {/* PRICING */}
       <section id="pricing" className="hm-bg-white">
         <div className="hm-sec-in">
           <div className="hm-sec-head">
-            <div className="hm-eyebrow">SUBSCRIPTION</div>
+            <span className="hm-eyebrow">SUBSCRIPTION</span>
             <h2 className="hm-h2">Simple plans for every outlet</h2>
             <p className="hm-sub">Pick the plan that fits your business. Not sure which one? Send an enquiry and we will help you choose.</p>
           </div>
           <div className="hm-plans">
-            {plans.map(p => (
-              <div key={p.name} className={`hm-plan${p.pop ? ' pop' : ''}`}>
-                <div className="hm-plan-top">
-                  <div className="hm-plan-name">{p.name}</div>
-                  {p.pop && <div className="hm-badge">MOST POPULAR</div>}
-                </div>
-                <div className="hm-price"><strong>&#8377; 1000</strong><span>/ month</span></div>
-                <div className="hm-feats">
-                  {p.feats.map(t => <span key={t} className="hm-feat"><Check />{t}</span>)}
-                </div>
-                <div className="hm-grow" />
-                <a href="#enquiry" title={`Choose ${p.name}`} className={`hm-btn hm-btn-block ${p.pop ? 'hm-btn-amber' : 'hm-btn-outline'}`}>Choose {p.name}</a>
+            <div className="hm-plan">
+              <div className="hm-plan-top"><span className="hm-plan-name">Starter</span></div>
+              <div className="hm-price"><strong>{'\u20B9'}1000</strong><span>/ month</span></div>
+              <div className="hm-feats">
+                {PLAN.map((p) => <div key={p} className="hm-feat"><span className="hm-check"><Ic d={P.check} s={18} w={3} /></span>{p}</div>)}
+              </div>
+              <div className="hm-grow" />
+              <a href="#enquiry" className="hm-btn hm-btn-outline hm-btn-block">Choose Starter</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" className="hm-bg-cream">
+        <div className="hm-sec-in hm-narrow">
+          <div className="hm-sec-head">
+            <span className="hm-eyebrow">FREQUENTLY ASKED QUESTIONS</span>
+            <h2 className="hm-h2">Got questions? We have answers.</h2>
+          </div>
+          <div className="hm-faq-list">
+            {FAQ.map(([q, a], i) => (
+              <div key={q} className="hm-faq">
+                <button type="button" className="hm-faq-q" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>
+                  <span>{q}</span>
+<span className="hm-faq-sg">
+  <Ic d={open === i ? 'M5 12h14' : 'M12 5v14M5 12h14'} s={16} w={2.6} />
+</span>
+                </button>
+                {open === i && <div className="hm-faq-a">{a}</div>}
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Enquiry */}
-      <section id="enquiry" className="hm-bg-cream">
+      {/* ENQUIRY = CONTACT & SUPPORT */}
+      <section id="enquiry" className="hm-bg-white">
         <div className="hm-enq">
           <div className="hm-enq-copy">
-            <div className="hm-eyebrow">ENQUIRY</div>
+            <span className="hm-eyebrow">ENQUIRY</span>
             <h2 className="hm-h2">Get a free demo for your outlet</h2>
             <p className="hm-sub">Tell us about your restaurant, cafe or cloud kitchen. We will show you how inprintorder works and answer your questions.</p>
             <div className="hm-contacts">
-              <div className="hm-contact">
-                <div className="hm-contact-icon"><Svg><rect x="3" y="5" width="18" height="14" rx="2" /><polyline points="3,7 12,13 21,7" /></Svg></div>
-                <a href="mailto:hello@inprintorder.com" title="hello@inprintorder.com">hello@inprintorder.com</a>
-              </div>
-              <div className="hm-contact">
-                <div className="hm-contact-icon"><Svg><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z" /></Svg></div>
-                <a href="tel:+917043499049" title="7043499049">+91 70434 99049</a>
-              </div>
-              <div className="hm-contact">
-                <div className="hm-contact-icon"><Svg><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></Svg></div>
-                <span>Ahmedabad, Gujarat, India</span>
-              </div>
+              <a className="hm-contact" href="mailto:hello@inprintorder.com"><span className="hm-contact-icon"><Ic d={P.mail} /></span>hello@inprintorder.com</a>
+              <a className="hm-contact" href="tel:+917043499049"><span className="hm-contact-icon"><Ic d={P.phone} /></span>+91 70434 99049</a>
+              <span className="hm-contact"><span className="hm-contact-icon"><Ic d={P.pin} /></span>Ahmedabad, Gujarat, India</span>
+            </div>
+            <div className="hm-note">
+              <b>Support for existing customers</b>
+              <span>Already using inprintorder and need help? Email us with your restaurant name and we will get back to you.</span>
             </div>
           </div>
 
-          <form
-            className="hm-form"
-            onSubmit={submitEnquiry}
-            noValidate
-            onChange={(e) => { if (errors[e.target.name]) setErrors((p) => ({ ...p, [e.target.name]: '' })); }}
-          >
+          <form className="hm-form" onSubmit={send} noValidate>
             <div className="hm-row">
-              <div className="hm-field">
-                <label className="hm-label" htmlFor="f-name">Your name</label>
-                <input className="hm-input" id="f-name" name="name" type="text" placeholder="Full name" />
-                {errors.name && <span className="hm-err">{errors.name}</span>}
-              </div>
-              <div className="hm-field">
-                <label className="hm-label" htmlFor="f-phone">Phone number</label>
-                <input className="hm-input" id="f-phone" name="phone" type="tel" placeholder="10-digit mobile number" />
-                {errors.phone && <span className="hm-err">{errors.phone}</span>}
-              </div>
+              <label className="hm-field"><span className="hm-label">Your name</span>
+                <input className="hm-input" type="text" placeholder="Full name" autoComplete="name" value={f.name} onChange={set('name')} />
+                {errs.name && <span className="hm-err">{errs.name}</span>}
+              </label>
+              <label className="hm-field"><span className="hm-label">Phone number</span>
+                <input className="hm-input" type="tel" placeholder="10-digit mobile number" autoComplete="tel" value={f.phone} onChange={set('phone')} />
+                {errs.phone && <span className="hm-err">{errs.phone}</span>}
+              </label>
             </div>
             <div className="hm-row">
-              <div className="hm-field">
-                <label className="hm-label" htmlFor="f-type">Business type</label>
-                <select className="hm-input" id="f-type" name="type" defaultValue="Restaurant">
-                  <option>Restaurant</option><option>Cafe</option><option>Cloud kitchen</option><option>Other</option>
+              <label className="hm-field"><span className="hm-label">Business type</span>
+                <select className="hm-input" value={f.business_type} onChange={set('business_type')}>
+                  {TYPES.map((t) => <option key={t}>{t}</option>)}
                 </select>
-                {errors.type && <span className="hm-err">{errors.type}</span>}
-              </div>
-              <div className="hm-field">
-                <label className="hm-label" htmlFor="f-city">City</label>
-                <input className="hm-input" id="f-city" name="city" type="text" placeholder="Your city" />
-              </div>
+              </label>
+              <label className="hm-field"><span className="hm-label">City</span>
+                <input className="hm-input" type="text" placeholder="Your city" autoComplete="address-level2" value={f.city} onChange={set('city')} />
+              </label>
             </div>
-            <div className="hm-field">
-              <label className="hm-label" htmlFor="f-email">Email (optional)</label>
-              <input className="hm-input" id="f-email" name="email" type="email" placeholder="you@example.com" />
-              {errors.email && <span className="hm-err">{errors.email}</span>}
-            </div>
-            <div className="hm-field">
-              <label className="hm-label" htmlFor="f-msg">Message</label>
-              <textarea className="hm-input hm-textarea" id="f-msg" name="message" placeholder="Tell us what you need: number of tables, printer, anything else" />
-            </div>
-            <input type="text" name="website" tabIndex="-1" autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: '-9999px' }} />
-            {formError && <p className="hm-err hm-err-box">{formError}</p>}
-            <button type="submit" className="hm-submit" disabled={sending}>{sending ? 'Sending...' : 'Send enquiry'}</button>
+            <label className="hm-field"><span className="hm-label">Email (optional)</span>
+              <input className="hm-input" type="email" placeholder="you@example.com" autoComplete="email" value={f.email} onChange={set('email')} />
+              {errs.email && <span className="hm-err">{errs.email}</span>}
+            </label>
+            <label className="hm-field"><span className="hm-label">Message</span>
+              <textarea className="hm-input hm-textarea" placeholder="Tell us what you need: number of tables, printer, anything else" value={f.message} onChange={set('message')} />
+            </label>
+            {fail && <div className="hm-err-box hm-err" role="alert">{fail}</div>}
+            {done && <div className="hm-thanks" role="status">Thank you! We have received your enquiry and will contact you soon.</div>}
+            <button type="submit" className="hm-submit" disabled={busy}>{busy ? 'Sending...' : 'Send enquiry'}</button>
           </form>
         </div>
       </section>
 
-      {/* Footer */}
+      {/* FOOTER */}
       <footer className="hm-footer">
         <div className="hm-footer-in">
           <div className="hm-footer-cols">
             <div className="hm-fbrand">
-              <div className="hm-brand">
-                <Logo footer />
-                <span className="hm-brand-name">in<b>print</b>order</span>
-              </div>
+              <Brand dark />
               <p>POS billing software for restaurants, cafes and cloud kitchens. Order. Print. Bill.</p>
               <a href="mailto:hello@inprintorder.com" className="hm-flink hm-amber">hello@inprintorder.com</a>
               <a href="tel:+917043499049" className="hm-flink">+91 70434 99049</a>
-              <div className="hm-addr">Ahmedabad, Gujarat, India</div>
+              <span className="hm-addr">Ahmedabad, Gujarat, India</span>
               <div className="hm-social">
-                <a href="#" title="LinkedIn" target='_blank' aria-label="LinkedIn"><Svg size={20}><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6Z" /><rect x="2" y="9" width="4" height="12" /><circle cx="4" cy="4" r="2" /></Svg></a>
-                <a href="#" title="Facebook" target='_blank'  aria-label="Facebook"><Svg size={20}><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3Z" /></Svg></a>
-                <a href="https://www.instagram.com/inprintorder/" aria-label="Instagram" title="instagram" target='_blank'><Svg size={20}><rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><line x1="17.5" y1="6.5" x2="17.51" y2="6.5" /></Svg></a>
-                <a href="#" title="X" target='_blank' aria-label="X"><Svg size={18} fill="currentColor" stroke="none"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.2-8.3L2 3h6.4l4.4 5.8Zm-1.1 16.2h1.7L7.4 4.7H5.6Z" /></Svg></a>
+                <a href="#top" aria-label="LinkedIn">in</a>
+                <a href="#top" aria-label="Facebook">f</a>
+                <a href="#top" aria-label="Instagram"><Ic d={P.insta} s={18} /></a>
+                <a href="#top" aria-label="X">X</a>
               </div>
             </div>
-            <div className="hm-fcol">
-              <h4>SOLUTIONS</h4>
-              <a href="#solutions" title='Restaurant'>Restaurant</a><a href="#solutions" title='Cafe'>Cafe</a><a href="#solutions" title='Cloud kitchen'>Cloud kitchen</a>
+            <div className="hm-fcol"><h4>COMPANY</h4>
+              <a href="#about">About us</a><a href="#why">Why choose us</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="#enquiry">Contact &amp; support</a>
             </div>
-            <div className="hm-fcol">
-              <h4>FEATURES</h4>
-              <a href="#features" title='Order and billing'>Order and billing</a><a href="#features" title='Inventory management'>Inventory management</a>
-              <a href="#features" title='Menu management'>Menu management</a><a href="#features" title='Table management'>Table management</a>
+            <div className="hm-fcol"><h4>SOLUTIONS</h4>
+              <a href="#solutions">Restaurant</a><a href="#solutions">Cafe</a><a href="#solutions">Cloud kitchen</a><a href="#solutions">Food truck</a><a href="#solutions">Bakery</a><a href="#solutions">Ice cream parlour</a><a href="#solutions">Pub and bar</a>
             </div>
-            <div className="hm-fcol">
-              <h4>COMPANY</h4>
-              <a href="#pricing" title='Pricing'>Pricing</a><a href="#enquiry" title='Enquiry'>Enquiry</a>
-              <button type="button" className="hm-linkbtn" onClick={openLogin} style={{ display: 'none' }}>Login</button>
+            <div className="hm-fcol"><h4>FEATURES</h4>
+              <a href="#features">Order and billing</a><a href="#features">Inventory management</a><a href="#features">Menu management</a><a href="#features">Table management</a><a href="#features">Thermal receipt printing</a>
+            </div>
+            <div className="hm-fcol"><h4>ACCOUNT</h4>
+              <Link to="/login">Login</Link><a href="#enquiry">Get a free demo</a>
             </div>
           </div>
           <div className="hm-copy">
@@ -438,27 +516,10 @@ export default function Home() {
         </div>
       </footer>
 
-      {/* Login: restaurant code */}
-      {loginOpen && (
-        <div className="hm-modal-bg" onClick={() => setLoginOpen(false)}>
-          <form className="hm-modal" onClick={e => e.stopPropagation()} onSubmit={goLogin}>
-            <h3>Restaurant login</h3>
-            <p>Enter your restaurant code to continue.</p>
-            <input className="hm-input" autoFocus placeholder="e.g. restaurant_a" value={code} onChange={e => setCode(e.target.value)} />
-            <div className="hm-modal-actions">
-              <button type="button" className="hm-btn hm-btn-outline" onClick={() => setLoginOpen(false)}>Cancel</button>
-              <button type="submit" className="hm-btn hm-btn-solid">Continue</button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      <button type="button" className={`hm-top${showTop ? ' show' : ''}`} onClick={toTop} aria-label="Back to top">
-        <Svg size={22} sw={3}><polyline points="6,15 12,9 18,15" /></Svg>
+      <button type="button" className={'hm-top' + (showTop ? ' show' : '')} aria-label="Back to top"
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+        <Ic d={P.up} s={24} w={2.6} />
       </button>
-
-      {/* COMING SOON POPUP: pachi delete karva aa 1 line kadhi nakho */}
-      <ComingSoonPopup />
     </div>
   );
 }
