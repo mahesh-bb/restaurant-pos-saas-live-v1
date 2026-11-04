@@ -1,15 +1,36 @@
 import { useEffect, useState } from 'react';
 import api from '../api/axios';
 import Layout from '../components/Layout';
-import { FaPen, FaTrash, FaPlus, FaXmark, FaMagnifyingGlass, FaUtensils, FaCheck, FaTriangleExclamation } from 'react-icons/fa6';
+import { FaPen, FaTrash, FaPlus, FaXmark, FaMagnifyingGlass, FaCheck, FaTriangleExclamation, FaEye, FaEyeSlash, FaPenToSquare } from 'react-icons/fa6';
 import './ManageProducts.css';
 
+const GST_OPTIONS = [0, 5, 12, 18];
 const PAGE_SIZE = 10;
 const IMG_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/, '');
 const BLANK = { category_id: '', name: '', price: '', gst_percent: 5, image: '', is_available: true };
+const BULK_BLANK = { category_id: '', gst: '', priceMode: '', priceVal: '', avail: '' };
 
 const isImageUrl = (img) => !!img && (img.startsWith('/uploads') || /^https?:/.test(img));
 const imgSrc = (img) => (img && img.startsWith('/uploads') ? IMG_BASE + img : img);
+
+const basePayload = (p) => ({
+  category_id: p.category_id,
+  name: p.name,
+  price: Number(p.price),
+  gst_percent: Number(p.gst_percent) || 0,
+  image: p.image || '',
+  is_available: !!p.is_available,
+});
+
+const calcPrice = (old, mode, v) => {
+  let n = old;
+  if (mode === 'set') n = v;
+  else if (mode === 'inc_pct') n = old * (1 + v / 100);
+  else if (mode === 'dec_pct') n = old * (1 - v / 100);
+  else if (mode === 'inc_amt') n = old + v;
+  else if (mode === 'dec_amt') n = old - v;
+  return Math.round(n * 100) / 100;
+};
 
 export default function ManageProducts() {
   const [categories, setCategories] = useState([]);
@@ -20,17 +41,22 @@ export default function ManageProducts() {
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
 
+  const [dlg, setDlg] = useState(null);
+  const [dlgVal, setDlgVal] = useState('');
+  const [dlgErr, setDlgErr] = useState('');
+  const [dlgBusy, setDlgBusy] = useState(false);
+
   const [panelOpen, setPanelOpen] = useState(false);
   const [editId, setEditId] = useState(null);
   const [form, setForm] = useState(BLANK);
   const [formErr, setFormErr] = useState('');
   const [uploading, setUploading] = useState(false);
 
-  // popup: { type: 'cat-add' | 'cat-rename' | 'cat-delete' | 'prod-delete' | 'prod-force', cat?, prod? }
-  const [dlg, setDlg] = useState(null);
-  const [dlgVal, setDlgVal] = useState('');
-  const [dlgErr, setDlgErr] = useState('');
-  const [dlgBusy, setDlgBusy] = useState(false);
+  const [sel, setSel] = useState({});
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulk, setBulk] = useState(BULK_BLANK);
+  const [bulkErr, setBulkErr] = useState('');
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const ok = (text) => setMsg({ type: 'ok', text });
   const err = (text) => setMsg({ type: 'err', text });
@@ -41,36 +67,52 @@ export default function ManageProducts() {
   };
 
   useEffect(() => { load(); }, []);
-
   useEffect(() => {
     if (!msg.text) return undefined;
     const t = setTimeout(() => setMsg({ type: '', text: '' }), msg.type === 'err' ? 5000 : 3000);
     return () => clearTimeout(t);
   }, [msg]);
 
+  // drop selections of products that no longer exist
   useEffect(() => {
-    if (!dlg) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') setDlg(null); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [dlg]);
+    setSel((s) => {
+      const ids = new Set(products.map((p) => String(p.id)));
+      const next = {};
+      Object.keys(s).forEach((k) => { if (s[k] && ids.has(k)) next[k] = true; });
+      return Object.keys(next).length === Object.keys(s).length ? s : next;
+    });
+  }, [products]);
 
-  // ---------- Popup ----------
-  const openDlg = (next, val) => { setDlg(next); setDlgVal(val || ''); setDlgErr(''); setDlgBusy(false); };
-  const closeDlg = () => setDlg(null);
+  // ---------- Dialogs (category + delete) ----------
+  const openDlg = (type, data) => {
+    setDlg({ type, ...data });
+    setDlgVal(type === 'cat-rename' ? data.cat.name : '');
+    setDlgErr('');
+  };
+  const closeDlg = () => { if (!dlgBusy) setDlg(null); };
+
+  const addCategory = () => openDlg('cat-add', {});
+  const renameCategory = (c) => openDlg('cat-rename', { cat: c });
+  const deleteCategory = (c) => openDlg('cat-delete', { cat: c });
+  const deleteProduct = (p) => openDlg('prod-delete', { prod: p });
+
+  const closePanel = () => { setPanelOpen(false); setFormErr(''); };
 
   const submitDlg = async () => {
-    if (!dlg || dlgBusy) return;
+    if (!dlg) return;
     setDlgBusy(true);
+    setDlgErr('');
     try {
-      if (dlg.type === 'cat-add' || dlg.type === 'cat-rename') {
+      if (dlg.type === 'cat-add') {
         const name = dlgVal.trim();
-        if (!name) { setDlgErr('Enter a category name.'); setDlgBusy(false); return; }
-        if (dlg.type === 'cat-add') {
-          await api.post('/categories', { name });
-          ok(name + ' added.');
-        } else {
-          if (name !== dlg.cat.name) await api.put('/categories/' + dlg.cat.id, { name });
+        if (!name) { setDlgErr('Type a category name.'); return; }
+        await api.post('/categories', { name });
+        ok(name + ' added.');
+      } else if (dlg.type === 'cat-rename') {
+        const name = dlgVal.trim();
+        if (!name) { setDlgErr('Type a category name.'); return; }
+        if (name !== dlg.cat.name) {
+          await api.put('/categories/' + dlg.cat.id, { name });
           ok('Category renamed.');
         }
       } else if (dlg.type === 'cat-delete') {
@@ -80,29 +122,26 @@ export default function ManageProducts() {
       } else if (dlg.type === 'prod-delete') {
         try {
           await api.delete('/products/' + dlg.prod.id);
-          if (editId === dlg.prod.id) closePanel();
-          ok(dlg.prod.name + ' deleted.');
         } catch (e) {
           const text = String(e.response?.data?.error || e.response?.data?.message || '').toLowerCase();
           if (text.includes('foreign key')) {
-            // product has past orders: ask once more before deleting it with them
             setDlg({ type: 'prod-force', prod: dlg.prod });
-            setDlgErr('');
-            setDlgBusy(false);
             return;
           }
           throw e;
         }
+        if (editId === dlg.prod.id) closePanel();
+        ok(dlg.prod.name + ' deleted.');
       } else if (dlg.type === 'prod-force') {
         await api.delete('/products/' + dlg.prod.id + '?force=1');
         if (editId === dlg.prod.id) closePanel();
         ok(dlg.prod.name + ' deleted.');
       }
-      setDlg(null);
-      setDlgBusy(false);
       load();
+      setDlg(null);
     } catch (e) {
       setDlgErr(e.response?.data?.error || 'Something went wrong. Try again.');
+    } finally {
       setDlgBusy(false);
     }
   };
@@ -128,8 +167,6 @@ export default function ManageProducts() {
     setFormErr('');
     setPanelOpen(true);
   };
-
-  const closePanel = () => { setPanelOpen(false); setFormErr(''); };
 
   const patch = (p) => { setForm((f) => ({ ...f, ...p })); setFormErr(''); };
 
@@ -177,14 +214,7 @@ export default function ManageProducts() {
     const next = !p.is_available;
     setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, is_available: next ? 1 : 0 } : x)));
     try {
-      await api.put('/products/' + p.id, {
-        category_id: p.category_id,
-        name: p.name,
-        price: Number(p.price),
-        gst_percent: Number(p.gst_percent) || 0,
-        image: p.image || '',
-        is_available: next,
-      });
+      await api.put('/products/' + p.id, { ...basePayload(p), is_available: next });
       ok(next ? p.name + ' is now on the menu.' : p.name + ' is hidden from the order page.');
     } catch (e) {
       setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, is_available: p.is_available } : x)));
@@ -208,31 +238,89 @@ export default function ManageProducts() {
   const activeCat = categories.find((c) => String(c.id) === String(cat));
   const title = q ? 'Search results' : (cat === 'all' ? 'All products' : (activeCat ? activeCat.name : 'Products'));
 
-  const thumb = (p) => {
-    if (isImageUrl(p.image)) {
-      return <img className="mp-thumb" src={imgSrc(p.image)} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />;
-    }
-    if (p.image) return <span className="mp-emoji">{p.image}</span>;
-    return <span className="mp-thumb mp-thumb-empty"><FaUtensils /></span>;
+  // ---------- Selection + bulk ----------
+  const selected = products.filter((p) => sel[p.id]);
+  const selCount = selected.length;
+  const pageAll = rows.length > 0 && rows.every((p) => sel[p.id]);
+  const pageSome = rows.some((p) => sel[p.id]);
+
+  const toggleOne = (p) => setSel((s) => ({ ...s, [p.id]: !s[p.id] }));
+
+  const togglePage = () => {
+    setSel((s) => {
+      const next = { ...s };
+      rows.forEach((p) => { next[p.id] = !pageAll; });
+      return next;
+    });
   };
 
-  const dlgTitle = !dlg ? '' : {
-    'cat-add': 'New category',
-    'cat-rename': 'Rename category',
-    'cat-delete': 'Delete category',
-    'prod-delete': 'Delete product',
-    'prod-force': 'Product has orders',
-  }[dlg.type];
+  const selectAllList = () => {
+    const next = {};
+    list.forEach((p) => { next[p.id] = true; });
+    setSel(next);
+  };
 
-  const dlgButton = !dlg ? '' : {
-    'cat-add': 'Add category',
-    'cat-rename': 'Save',
-    'cat-delete': 'Delete',
-    'prod-delete': 'Delete',
-    'prod-force': 'Delete anyway',
-  }[dlg.type];
+  const clearSel = () => setSel({});
 
-  const dlgDanger = !!dlg && (dlg.type === 'cat-delete' || dlg.type === 'prod-delete' || dlg.type === 'prod-force');
+  const runBulk = async (build, doneText) => {
+    const targets = products.filter((p) => sel[p.id]);
+    if (!targets.length) return false;
+    setBulkBusy(true);
+    const queue = targets.slice();
+    let done = 0;
+    let failed = 0;
+    const worker = async () => {
+      while (queue.length) {
+        const p = queue.shift();
+        try {
+          await api.put('/products/' + p.id, build(p));
+          done += 1;
+        } catch (e) {
+          failed += 1;
+        }
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    setBulkBusy(false);
+    load();
+    if (failed) err(done + ' updated, ' + failed + ' failed.');
+    else ok(done + (done === 1 ? ' product ' : ' products ') + doneText);
+    return failed === 0;
+  };
+
+  const quickAvail = (next) =>
+    runBulk((p) => ({ ...basePayload(p), is_available: next }), next ? 'shown on the menu.' : 'hidden from the menu.');
+
+  const openBulk = () => { setBulk(BULK_BLANK); setBulkErr(''); setBulkOpen(true); };
+  const closeBulk = () => { if (!bulkBusy) setBulkOpen(false); };
+  const patchBulk = (p) => { setBulk((b) => ({ ...b, ...p })); setBulkErr(''); };
+
+  const applyBulk = async () => {
+    const v = parseFloat(bulk.priceVal);
+    if (!bulk.category_id && bulk.gst === '' && !bulk.priceMode && !bulk.avail) {
+      setBulkErr('Choose at least one change.');
+      return;
+    }
+    if (bulk.priceMode) {
+      if (!(v > 0)) { setBulkErr('Enter a number above zero for the price change.'); return; }
+      const bad = selected.find((p) => !(calcPrice(Number(p.price), bulk.priceMode, v) > 0));
+      if (bad) { setBulkErr('"' + bad.name + '" would get a price of zero or less.'); return; }
+    }
+    const done = await runBulk(
+      (p) => ({
+        ...basePayload(p),
+        category_id: bulk.category_id ? Number(bulk.category_id) : p.category_id,
+        gst_percent: bulk.gst !== '' ? Number(bulk.gst) : Number(p.gst_percent) || 0,
+        price: bulk.priceMode ? calcPrice(Number(p.price), bulk.priceMode, v) : Number(p.price),
+        is_available: bulk.avail === '' ? !!p.is_available : bulk.avail === 'show',
+      }),
+      'updated.'
+    );
+    if (done) { setBulkOpen(false); setSel({}); }
+  };
+
+  const cellStyle = { display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 12, minWidth: 0, textAlign: 'left' };
+  const cbStyle = { width: 20, height: 20, margin: 0, flex: 'none' };
 
   return (
     <Layout title="Manage Products">
@@ -243,7 +331,7 @@ export default function ManageProducts() {
           <div className="mp-label">CATEGORIES</div>
           <div className="mp-chips">
             <span className="mp-chipwrap">
-              <button type="button" className={'mp-chip' + (cat === 'all' ? ' on' : '')} onClick={() => { setCat('all'); setQuery(''); setPage(1); }}>
+              <button type="button" className={'mp-chip' + (cat === 'all' ? ' on' : '')} onClick={() => { setCat('all'); setQuery(''); setPage(1); clearSel(); }}>
                 <span>All</span><span className="mp-badge">{products.length}</span>
               </button>
             </span>
@@ -251,20 +339,22 @@ export default function ManageProducts() {
               const on = String(cat) === String(c.id);
               return (
                 <span className="mp-chipwrap" key={c.id}>
-                  <button type="button" className={'mp-chip' + (on ? ' on' : '')} onClick={() => { setCat(c.id); setQuery(''); setPage(1); }}>
+                  <button type="button" className={'mp-chip' + (on ? ' on' : '')} onClick={() => { setCat(c.id); setQuery(''); setPage(1); clearSel(); }}>
                     <span>{c.name}</span><span className="mp-badge">{countFor(c.id)}</span>
                   </button>
                   {on && (
                     <>
-                      <button type="button" className="mp-icon round" onClick={() => openDlg({ type: 'cat-rename', cat: c }, c.name)} aria-label="Rename category"><FaPen /></button>
-                      <button type="button" className="mp-icon round del" onClick={() => openDlg({ type: 'cat-delete', cat: c })} aria-label="Delete category"><FaTrash /></button>
+                      <button type="button" className="mp-icon round" onClick={() => renameCategory(c)} aria-label="Rename category"><FaPen /></button>
+                      <button type="button" className="mp-icon round del" onClick={() => deleteCategory(c)} aria-label="Delete category"><FaTrash /></button>
                     </>
                   )}
                 </span>
               );
             })}
           </div>
-          <button type="button" className="mp-btn line" onClick={() => openDlg({ type: 'cat-add' })}><FaPlus /> New category</button>
+          <div className="mp-addcat">
+            <button type="button" className="mp-btn line" onClick={addCategory}><FaPlus /> New category</button>
+          </div>
         </section>
 
         <div className="mp-body">
@@ -283,17 +373,45 @@ export default function ManageProducts() {
                     aria-label="Search products"
                     placeholder="Search product"
                     value={query}
-                    onChange={(e) => { setQuery(e.target.value); setPage(1); }}
+                    onChange={(e) => { setQuery(e.target.value); setPage(1); clearSel(); }}
                   />
                 </label>
                 <button type="button" className="mp-btn amber" onClick={openNew}><FaPlus /> Add product</button>
               </div>
             </div>
 
+            {/* Bulk action bar */}
+            {selCount > 0 && (
+              <div className="mp-bulkbar" role="region" aria-label="Bulk actions">
+                <span className="mp-bulkcount">{selCount} selected</span>
+                {selCount < list.length && (
+                  <button type="button" className="mp-bbl" onClick={selectAllList}>Select all {list.length}</button>
+                )}
+                <span className="mp-bulkgap" />
+                <button type="button" className="mp-bb" onClick={() => quickAvail(true)} disabled={bulkBusy}><FaEye /> Show on menu</button>
+                <button type="button" className="mp-bb" onClick={() => quickAvail(false)} disabled={bulkBusy}><FaEyeSlash /> Hide from menu</button>
+                <button type="button" className="mp-bb amb" onClick={openBulk} disabled={bulkBusy}><FaPenToSquare /> Bulk edit</button>
+                <button type="button" className="mp-bbl" onClick={clearSel} disabled={bulkBusy}>Clear</button>
+              </div>
+            )}
+
             <div className="mp-card mp-tablebox">
               <div className="mp-table">
                 <div className={rowCls + ' head'}>
-                  <span>PRODUCT</span><span>CATEGORY</span><span>PRICE</span><span>GST</span>
+                  <span className="mp-pcell" style={cellStyle}>
+                    <input
+                      type="checkbox"
+                      className="mp-cb"
+                      style={cbStyle}
+                      aria-label="Select all products on this page"
+                      checked={pageAll}
+                      ref={(el) => { if (el) el.indeterminate = pageSome && !pageAll; }}
+                      onChange={togglePage}
+                      disabled={rows.length === 0}
+                    />
+                    PRODUCT
+                  </span>
+                  <span>CATEGORY</span><span>PRICE</span><span>GST</span>
                   {hasStock && <span>STOCK</span>}
                   <span>ON MENU</span><span></span>
                 </div>
@@ -301,8 +419,18 @@ export default function ManageProducts() {
                   <div className="mp-empty">No products here yet. Tap Add product to create the first one.</div>
                 )}
                 {rows.map((p) => (
-                  <div className={rowCls + (p.is_available ? '' : ' off')} key={p.id}>
-                    <span className="mp-name">{thumb(p)}{p.name}</span>
+                  <div className={rowCls + (p.is_available ? '' : ' off') + (sel[p.id] ? ' sel' : '')} key={p.id}>
+                    <span className="mp-pcell" style={cellStyle}>
+                      <input
+                        type="checkbox"
+                        className="mp-cb"
+                        style={cbStyle}
+                        aria-label={'Select ' + p.name}
+                        checked={!!sel[p.id]}
+                        onChange={() => toggleOne(p)}
+                      />
+                      {p.name}
+                    </span>
                     <span className="mp-muted">{p.category_name || '-'}</span>
                     <span className="mp-price">{'\u20B9'}{Number(p.price).toFixed(2)}</span>
                     <span className="mp-muted">{Number(p.gst_percent)}%</span>
@@ -324,7 +452,7 @@ export default function ManageProducts() {
                     </span>
                     <span className="mp-acts">
                       <button type="button" className="mp-icon" onClick={() => openEdit(p)} aria-label="Edit product"><FaPen /></button>
-                      <button type="button" className="mp-icon del" onClick={() => openDlg({ type: 'prod-delete', prod: p })} aria-label="Delete product"><FaTrash /></button>
+                      <button type="button" className="mp-icon del" onClick={() => deleteProduct(p)} aria-label="Delete product"><FaTrash /></button>
                     </span>
                   </div>
                 ))}
@@ -401,66 +529,145 @@ export default function ManageProducts() {
           )}
         </div>
 
-        {/* Toast */}
+        {/* Category / delete dialogs */}
+        {dlg && (
+          <div className="mp-bov" onClick={closeDlg} onKeyDown={(e) => { if (e.key === 'Escape') closeDlg(); }}>
+            <div className="mp-bdlg mp-small" role="dialog" aria-modal="true" aria-labelledby="mp-dt" onClick={(e) => e.stopPropagation()}>
+              <div className="mp-bdhead">
+                <h3 id="mp-dt">
+                  {dlg.type === 'cat-add' && 'New category'}
+                  {dlg.type === 'cat-rename' && 'Rename category'}
+                  {dlg.type === 'cat-delete' && 'Delete category?'}
+                  {dlg.type === 'prod-delete' && 'Delete product?'}
+                  {dlg.type === 'prod-force' && 'Product is used in orders'}
+                </h3>
+                <button type="button" className="mp-icon" onClick={closeDlg} aria-label="Close" disabled={dlgBusy}><FaXmark /></button>
+              </div>
+
+              {(dlg.type === 'cat-add' || dlg.type === 'cat-rename') && (
+                <label className="mp-bf">
+                  <span className="mp-flab">Category name</span>
+                  <input
+                    type="text"
+                    className="mp-input"
+                    placeholder="e.g. Beverages"
+                    value={dlgVal}
+                    autoFocus
+                    onChange={(e) => { setDlgVal(e.target.value); setDlgErr(''); }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') submitDlg(); }}
+                  />
+                </label>
+              )}
+              {dlg.type === 'cat-delete' && (
+                <p className="mp-dtxt">"{dlg.cat.name}" will be deleted. Products in it may need to be moved first.</p>
+              )}
+              {dlg.type === 'prod-delete' && (
+                <p className="mp-dtxt">"{dlg.prod.name}" will be removed from your menu.</p>
+              )}
+              {dlg.type === 'prod-force' && (
+                <p className="mp-dtxt">"{dlg.prod.name}" is used in past orders. Delete it together with those orders? This cannot be undone. Use this only for demo or test products.</p>
+              )}
+
+              <div className="mp-formerr" aria-live="polite">{dlgErr}</div>
+
+              <div className="mp-bdact">
+                <button type="button" className="mp-btn line" onClick={closeDlg} disabled={dlgBusy}>Cancel</button>
+                <button
+                  type="button"
+                  className={'mp-btn ' + (dlg.type.includes('delete') || dlg.type === 'prod-force' ? 'danger' : 'amber')}
+                  onClick={submitDlg}
+                  disabled={dlgBusy}
+                >
+                  {dlgBusy ? 'Please wait...' : (
+                    dlg.type === 'cat-add' ? 'Add category'
+                      : dlg.type === 'cat-rename' ? 'Save'
+                        : dlg.type === 'prod-force' ? 'Delete with orders'
+                          : 'Delete'
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Bulk edit dialog */}
+        {bulkOpen && (
+          <div className="mp-bov" onClick={closeBulk} onKeyDown={(e) => { if (e.key === 'Escape') closeBulk(); }}>
+            <div className="mp-bdlg" role="dialog" aria-modal="true" aria-labelledby="mp-bt" onClick={(e) => e.stopPropagation()}>
+              <div className="mp-bdhead">
+                <div>
+                  <h3 id="mp-bt">Bulk edit</h3>
+                  <p>{selCount} {selCount === 1 ? 'product' : 'products'} selected. Leave a field as it is to keep the current value.</p>
+                </div>
+                <button type="button" className="mp-icon" onClick={closeBulk} aria-label="Close" disabled={bulkBusy}><FaXmark /></button>
+              </div>
+
+              <label className="mp-bf">
+                <span className="mp-flab">Move to category</span>
+                <select className="mp-input mp-select" value={bulk.category_id} onChange={(e) => patchBulk({ category_id: e.target.value })}>
+                  <option value="">No change</option>
+                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+
+              <label className="mp-bf">
+                <span className="mp-flab">GST %</span>
+                <select className="mp-input mp-select" value={bulk.gst} onChange={(e) => patchBulk({ gst: e.target.value })}>
+                  <option value="">No change</option>
+                  {GST_OPTIONS.map((g) => <option key={g} value={g}>{g}%</option>)}
+                </select>
+              </label>
+
+              <div className="mp-bf">
+                <span className="mp-flab">Price</span>
+                <div className="mp-btwo">
+                  <select className="mp-input mp-select" aria-label="Price change type" value={bulk.priceMode} onChange={(e) => patchBulk({ priceMode: e.target.value })}>
+                    <option value="">No change</option>
+                    <option value="set">Set to {'\u20B9'}</option>
+                    <option value="inc_pct">Increase by %</option>
+                    <option value="dec_pct">Decrease by %</option>
+                    <option value="inc_amt">Increase by {'\u20B9'}</option>
+                    <option value="dec_amt">Decrease by {'\u20B9'}</option>
+                  </select>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    className="mp-input"
+                    aria-label="Price change value"
+                    placeholder="Value"
+                    value={bulk.priceVal}
+                    disabled={!bulk.priceMode}
+                    onChange={(e) => patchBulk({ priceVal: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <label className="mp-bf">
+                <span className="mp-flab">On menu</span>
+                <select className="mp-input mp-select" value={bulk.avail} onChange={(e) => patchBulk({ avail: e.target.value })}>
+                  <option value="">No change</option>
+                  <option value="show">Show on menu</option>
+                  <option value="hide">Hide from menu</option>
+                </select>
+              </label>
+
+              <div className="mp-formerr" aria-live="polite">{bulkErr}</div>
+
+              <div className="mp-bdact">
+                <button type="button" className="mp-btn line" onClick={closeBulk} disabled={bulkBusy}>Cancel</button>
+                <button type="button" className="mp-btn amber" onClick={applyBulk} disabled={bulkBusy}>
+                  {bulkBusy ? 'Updating...' : 'Update ' + selCount + (selCount === 1 ? ' product' : ' products')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {msg.text && (
           <div className={'mp-toast ' + msg.type} role="status" aria-live="polite">
             <span className="mp-toast-i">{msg.type === 'err' ? <FaTriangleExclamation /> : <FaCheck />}</span>
             <span className="mp-toast-t">{msg.text}</span>
             <button type="button" className="mp-toast-x" onClick={() => setMsg({ type: '', text: '' })} aria-label="Dismiss"><FaXmark /></button>
-          </div>
-        )}
-
-        {/* Popup */}
-        {dlg && (
-          <div className="mp-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) closeDlg(); }}>
-            <div className="mp-dialog" role="dialog" aria-modal="true" aria-labelledby="mp-dlg-title">
-              <div className="mp-dialog-title" id="mp-dlg-title">{dlgTitle}</div>
-
-              {(dlg.type === 'cat-add' || dlg.type === 'cat-rename') && (
-                <label className="mp-field">
-                  <span className="mp-sr">Category name</span>
-                  <input
-                    type="text"
-                    className="mp-input"
-                    placeholder="e.g. Desserts"
-                    value={dlgVal}
-                    onChange={(e) => { setDlgVal(e.target.value); setDlgErr(''); }}
-                    onKeyDown={(e) => { if (e.key === 'Enter') submitDlg(); }}
-                    autoFocus
-                  />
-                </label>
-              )}
-
-              {dlg.type === 'cat-delete' && (
-                <p className="mp-dialog-text">
-                  Delete <b>{dlg.cat.name}</b>? A category that still has products cannot be deleted.
-                </p>
-              )}
-
-              {dlg.type === 'prod-delete' && (
-                <p className="mp-dialog-text">Delete <b>{dlg.prod.name}</b>?</p>
-              )}
-
-              {dlg.type === 'prod-force' && (
-                <p className="mp-dialog-text">
-                  <b>{dlg.prod.name}</b> is used in past orders. Delete it together with those orders? This cannot be undone. Use this only for demo or test products.
-                </p>
-              )}
-
-              <div className="mp-formerr" aria-live="polite">{dlgErr}</div>
-
-              <div className="mp-dialog-actions">
-                <button type="button" className="mp-btn line big" onClick={closeDlg}>Cancel</button>
-                <button
-                  type="button"
-                  className={'mp-btn big grow ' + (dlgDanger ? 'danger' : 'amber')}
-                  onClick={submitDlg}
-                  disabled={dlgBusy}
-                >
-                  {dlgBusy ? 'Please wait...' : dlgButton}
-                </button>
-              </div>
-            </div>
           </div>
         )}
       </div>

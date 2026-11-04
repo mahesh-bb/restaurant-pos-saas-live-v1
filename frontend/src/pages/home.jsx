@@ -1,7 +1,9 @@
 ﻿import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import api from '../api/axios';
 import './Home.css';
+
 
 const P = {
   check: 'M5 12l5 5 9-10',
@@ -234,8 +236,10 @@ export default function Home() {
         <div className="hm-hero-in">
           <div className="hm-hero-copy">
             <span className="hm-pill">POS for restaurants, cafes, bakeries, bars and more</span>
-            <h1 className="hm-h1">Billing that <span>keeps up</span> with your counter.</h1>
-            <p className="hm-lead">Take orders, print bills on your thermal printer, and keep your menu and stock in order, all from one simple system.</p>
+            <h1 className="hm-h1">Restaurant POS Software for{" "}
+  <span>Restaurants, Cafes & Cloud Kitchens</span>
+</h1>
+            <p className="hm-lead">Billing that keeps up with your counter.Take orders, print thermal bills, and manage your menu and stock from one simple POS system.</p>
             <div className="hm-cta">
               <a href="#enquiry" className="hm-btn hm-btn-solid hm-btn-lg">Get a free demo</a>
               <a href="#features" className="hm-btn hm-btn-outline hm-btn-lg">See features</a>

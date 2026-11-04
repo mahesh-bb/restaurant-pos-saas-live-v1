@@ -330,7 +330,7 @@ export default function Order() {
                     <div className="pos-name">{p.name}</div>
                     <div className="pos-price">₹{p.price}</div>
                   </div>
-                  {q === 0 ? (
+                  {/* {q === 0 ? (
                     <button type="button" className="pos-add" onClick={(e) => { e.stopPropagation(); addToCart(p); }}>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                       Add
@@ -341,7 +341,7 @@ export default function Order() {
                       <b>{q}</b>
                       <button type="button" aria-label="Increase quantity" onClick={() => changeQty(p.id, 1)}><PlusIcon /></button>
                     </div>
-                  )}
+                  )} */}
                 </div>
               );
             })}
@@ -476,7 +476,7 @@ export default function Order() {
           <div className="modal-box" onClick={e => e.stopPropagation()}>
             <div id="bill">
               <div className="center">
-                <b>{'\u{1F37D}\uFE0F'} {restName || 'Restaurant'}</b><br />
+                <b> {restName || 'Restaurant'}</b><br />
                 Ahmedabad, Gujarat
               </div>
               <hr />

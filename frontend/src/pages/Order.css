@@ -66,11 +66,11 @@
 .pos-price{font-size:18px;font-weight:800;color:#4B1E4D;margin-top:6px}
 .pos .pos-add{width:100%;min-height:44px;border-radius:12px;border:2px solid #4B1E4D;color:#4B1E4D;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px}
 .pos .pos-add:hover{background:#4B1E4D;color:#FFF8EC}
-.pos-step{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.pos .pos-step button{width:44px;height:44px;border-radius:12px;background:#F3E9F4;color:#4B1E4D;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.pos-step{display:flex;align-items:center;justify-content:space-between;gap:8px; border: 1px solid #eee}
+.pos .pos-step button{width:44px;height:44px;background:#F3E9F4;color:#4B1E4D;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .pos .pos-step button:hover{background:#E6D3E8}
 .pos-step b{font-size:18px;font-weight:800;min-width:20px;text-align:center}
-.pos .pos-step.sm button{width:36px;height:36px;border-radius:10px;font-size:18px}
+.pos .pos-step.sm button{width:36px;height:36px;font-size:18px}
 .pos .pos-step.sm b{font-size:16px}
 .pos-empty{color:#6B5470;padding:24px 8px;text-align:center}
 
@@ -80,11 +80,11 @@
 .pos-cart-title{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:0}
 .pos-cart-sub{font-size:13px;color:#6B5470}
 .pos .pos-clear{min-height:44px;padding:0 12px;color:#B3261E;font-size:14px;font-weight:700;border-radius:10px}
-.pos-seg{display:flex;gap:6px;background:#F3E9F4;padding:5px;border-radius:14px}
-.pos .pos-seg button{flex:1;min-height:44px;border-radius:10px;font-size:13px;font-weight:800;color:#4B1E4D}
+.pos-seg{display:flex;gap:6px;background:#F3E9F4;}
+.pos .pos-seg button{flex:1;min-height:44px;font-size:13px;font-weight:800;color:#4B1E4D}
 .pos .pos-seg button.on{background:#4B1E4D;color:#FFF8EC}
 .pos-label{font-size:12px;font-weight:800;letter-spacing:.12em;color:#6B5470;margin-bottom:6px}
-.pos-lines{flex:1;overflow-y:auto;min-height:80px;border-top:2px dashed #E3D6C0;padding-top:4px}
+.pos-lines{flex:1;overflow-y:auto;min-height:325px;border-top:2px dashed #E3D6C0;padding-top:4px}
 .pos-line{padding:10px 0;border-bottom:1px solid #F0E6D6}
 .pos-line-top{display:flex;align-items:center;gap:10px}
 .pos-line-name{flex:1;min-width:0}
@@ -131,4 +131,58 @@
   .pos-body{padding-bottom:84px}
   .pos-mbar{display:flex;align-items:center;justify-content:space-between;gap:10px;position:fixed;left:12px;right:12px;bottom:12px;z-index:30;padding:10px 14px;border-radius:14px;background:#4B1E4D;color:#FFF8EC;box-shadow:0 8px 24px rgba(0,0,0,.3);font-weight:700}
   .pos .pos-mbar button{min-height:44px;padding:0 16px;border-radius:10px;background:#F4A300;color:#2A1230;font-weight:800}
+}
+/* ===== Order page: only the menu grid scrolls (desktop/tablet) ===== */
+@media (min-width: 900px) {
+  .pos {
+    height: 100vh;
+    height: 100dvh;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .pos-head { flex: none; }
+
+  .pos-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: start;
+  }
+
+  /* left: categories stays in place */
+  .pos-cats-box {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+
+  /* middle: heading + search stay, only grid scrolls */
+  .pos-menu-col {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+  }
+  .pos-menu-head {
+    flex: none;
+    position: relative;
+    z-index: 5;
+  }
+  .pos-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 6px 24px 4px;
+    scrollbar-width: thin;
+  }
+
+  /* right: cart stays in place */
+  .pos-cart {
+    max-height: 100%;
+    overflow-y: auto;
+  }
 }

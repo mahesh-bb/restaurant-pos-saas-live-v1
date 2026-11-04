@@ -16,6 +16,7 @@
     "react": "^18.3.1",
     "react-data-table-component": "^8.11.0",
     "react-dom": "^18.3.1",
+    "react-helmet-async": "^3.0.0",
     "react-icons": "^5.7.0",
     "react-router-dom": "^7.18.4",
     "styled-components": "^6.5.3",
