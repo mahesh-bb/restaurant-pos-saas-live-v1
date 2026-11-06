@@ -1,12 +1,13 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { FaChartLine, FaReceipt, FaBox, FaChartPie, FaRightFromBracket, FaUtensils, FaUser, FaChevronLeft, FaChevronRight } from 'react-icons/fa6';
+import { FaChartLine, FaReceipt, FaWarehouse, FaBox, FaChartPie, FaRightFromBracket, FaUtensils, FaUser, FaChevronLeft, FaChevronRight } from 'react-icons/fa6';
 
 const navItems = [
   { path: '/dashboard', label: 'Dashboard', icon: <FaChartLine />, adminOnly: true },
   { path: '/order', label: 'New Order', icon: <FaReceipt />, adminOnly: false },
   { path: '/products', label: 'Products', icon: <FaBox />, adminOnly: true },
   { path: '/reports', label: 'Reports', icon: <FaChartPie />, adminOnly: true },
+  { path: '/inventory', label: 'Inventory', icon: <FaWarehouse />, adminOnly: true },
   { path: '/my-orders', label: 'My Orders', icon: <FaReceipt />, adminOnly: false },
 ];
 

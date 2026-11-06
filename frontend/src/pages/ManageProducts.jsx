@@ -7,7 +7,7 @@ import './ManageProducts.css';
 const GST_OPTIONS = [0, 5, 12, 18];
 const PAGE_SIZE = 10;
 const IMG_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/, '');
-const BLANK = { category_id: '', name: '', price: '', gst_percent: 5, image: '', is_available: true };
+const BLANK = { category_id: '', name: '', price: '', gst_percent: 5, stock_qty: '0', low_stock_threshold: '5', image: '', is_available: true };
 const BULK_BLANK = { category_id: '', gst: '', priceMode: '', priceVal: '', avail: '' };
 
 const isImageUrl = (img) => !!img && (img.startsWith('/uploads') || /^https?:/.test(img));
@@ -130,8 +130,18 @@ export default function ManageProducts() {
           }
           throw e;
         }
-        if (editId === dlg.prod.id) closePanel();
+      if (editId === dlg.prod.id) closePanel();
         ok(dlg.prod.name + ' deleted.');
+              } else if (dlg.type === 'stock-add') {
+        const n = parseInt(dlgVal, 10);
+        if (!n) { setDlgErr('Enter a quantity, like 20.'); return; }
+        await api.patch('/products/' + dlg.prod.id + '/stock', { qty: n });
+        ok(dlg.prod.name + ': stock ' + (n > 0 ? '+' : '') + n);
+      } else if (dlg.type === 'stock-bulk') {
+        const n = parseInt(dlgVal, 10);
+        if (!n) { setDlgErr('Enter a quantity, like 20.'); return; }
+        await api.post('/products/stock-bulk', { ids: selected.map((p) => p.id), qty: n });
+        ok('Stock updated for ' + selected.length + ' products.');
       } else if (dlg.type === 'prod-force') {
         await api.delete('/products/' + dlg.prod.id + '?force=1');
         if (editId === dlg.prod.id) closePanel();
@@ -161,6 +171,8 @@ export default function ManageProducts() {
       name: p.name,
       price: String(p.price),
       gst_percent: Number(p.gst_percent),
+      stock_qty: String(p.stock_qty ?? 0),
+      low_stock_threshold: String(p.low_stock_threshold ?? 5),
       image: p.image || '',
       is_available: !!p.is_available,
     });
@@ -196,6 +208,8 @@ export default function ManageProducts() {
       name: form.name.trim(),
       price,
       gst_percent: Number(form.gst_percent) || 0,
+      stock_qty: Math.max(0, parseInt(form.stock_qty, 10) || 0),
+      low_stock_threshold: Math.max(0, parseInt(form.low_stock_threshold, 10) || 0),
       image: (form.image || '').trim(),
       is_available: form.is_available,
     };
@@ -390,6 +404,7 @@ export default function ManageProducts() {
                 <span className="mp-bulkgap" />
                 <button type="button" className="mp-bb" onClick={() => quickAvail(true)} disabled={bulkBusy}><FaEye /> Show on menu</button>
                 <button type="button" className="mp-bb" onClick={() => quickAvail(false)} disabled={bulkBusy}><FaEyeSlash /> Hide from menu</button>
+                <button type="button" className="mp-bb" onClick={() => openDlg('stock-bulk', {})} disabled={bulkBusy}><FaPlus /> Add stock</button>
                 <button type="button" className="mp-bb amb" onClick={openBulk} disabled={bulkBusy}><FaPenToSquare /> Bulk edit</button>
                 <button type="button" className="mp-bbl" onClick={clearSel} disabled={bulkBusy}>Clear</button>
               </div>
@@ -438,6 +453,7 @@ export default function ManageProducts() {
                       <span className="mp-stock">
                         {p.stock_qty}
                         {Number(p.stock_qty) <= Number(p.low_stock_threshold ?? 5) && <span className="mp-low">Low</span>}
+                                                
                       </span>
                     )}
                     <span>
@@ -497,6 +513,20 @@ export default function ManageProducts() {
                   <span className="mp-sr">GST percent</span>
                   <input type="number" min="0" max="100" step="0.01" className="mp-input" placeholder="GST %" value={form.gst_percent} onChange={(e) => patch({ gst_percent: e.target.value })} />
                 </label>
+                                            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <label htmlFor="mp-stock" className="mp-fl" style={{ margin: 0 }}>Stock</label>
+                <input
+                  id="mp-stock"
+                  type="number"
+                  min="0"
+                  step="1"
+                  className="mp-input"
+                  style={{ width: '100%' }}
+                  placeholder="Stock quantity"
+                  value={form.stock_qty}
+                  onChange={(e) => patch({ stock_qty: e.target.value })}
+                />
+              </div>
               </div>
 
               <div>
@@ -540,6 +570,8 @@ export default function ManageProducts() {
                   {dlg.type === 'cat-delete' && 'Delete category?'}
                   {dlg.type === 'prod-delete' && 'Delete product?'}
                   {dlg.type === 'prod-force' && 'Product is used in orders'}
+                  {dlg.type === 'stock-add' && 'Add stock'}
+                  {dlg.type === 'stock-bulk' && 'Add stock to selected'}
                 </h3>
                 <button type="button" className="mp-icon" onClick={closeDlg} aria-label="Close" disabled={dlgBusy}><FaXmark /></button>
               </div>
@@ -551,6 +583,23 @@ export default function ManageProducts() {
                     type="text"
                     className="mp-input"
                     placeholder="e.g. Beverages"
+                    value={dlgVal}
+                    autoFocus
+                    onChange={(e) => { setDlgVal(e.target.value); setDlgErr(''); }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') submitDlg(); }}
+                  />
+                </label>
+              )}
+              {(dlg.type === 'stock-add' || dlg.type === 'stock-bulk') && (
+                <label className="mp-bf">
+                  <span className="mp-flab">
+                    {dlg.type === 'stock-add' ? dlg.prod.name + ' (now ' + (dlg.prod.stock_qty ?? 0) + ')' : selCount + ' products selected'}
+                  </span>
+                  <input
+                    type="number"
+                    step="1"
+                    className="mp-input"
+                    placeholder="Quantity to add, like 20"
                     value={dlgVal}
                     autoFocus
                     onChange={(e) => { setDlgVal(e.target.value); setDlgErr(''); }}

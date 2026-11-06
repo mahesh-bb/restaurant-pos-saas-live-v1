@@ -64,6 +64,27 @@ exports.remove = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
+exports.addStock = async (req, res, next) => {
+  try {
+    const qty = parseInt(req.body.qty, 10);
+    if (!Number.isFinite(qty) || qty === 0) return res.status(400).json({ error: 'Enter a stock quantity.' });
+    const row = await Product.addStock(req.pool, req.params.id, qty);
+    if (!row) return res.status(404).json({ error: 'Product not found.' });
+    res.json(row);
+  } catch (e) { next(e); }
+};
+
+exports.addStockMany = async (req, res, next) => {
+  try {
+    const qty = parseInt(req.body.qty, 10);
+    const ids = (req.body.ids || []).map(Number).filter(Boolean);
+    if (!Number.isFinite(qty) || qty === 0 || ids.length === 0) {
+      return res.status(400).json({ error: 'Select products and enter a quantity.' });
+    }
+    res.json({ updated: await Product.addStockMany(req.pool, ids, qty) });
+  } catch (e) { next(e); }
+};
+
 exports.toggleFavorite = async (req, res, next) => {
   try {
     await Product.toggleFavorite(req.pool, req.params.id, req.body.is_favorite);

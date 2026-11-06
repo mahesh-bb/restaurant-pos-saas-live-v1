@@ -12,6 +12,8 @@ import SuperAdminLogin from './pages/SuperAdminLogin';
 import SuperAdminDashboard from './pages/SuperAdminDashboard';
 import NotFound from './pages/NotFound';
 import ThankYou from './pages/ThankYou';
+import InventoryReport from './pages/InventoryReport';
+
 
 // Last login karyo hato e restaurant no login page; nahi to Home
 const loginPath = () => {
@@ -57,6 +59,7 @@ export default function App() {
 
         <Route path="/thank-you" element={<ThankYou />} />
         <Route path="*" element={<NotFound />} />
+        <Route path="/inventory" element={<InventoryReport />} />
       </Routes>
     </BrowserRouter>
   );

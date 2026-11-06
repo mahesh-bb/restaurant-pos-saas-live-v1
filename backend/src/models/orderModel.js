@@ -1,24 +1,40 @@
 exports.create = async (pool, cashierId, order) => {
-  const [r] = await pool.query(
-    `INSERT INTO orders (order_no, order_type, table_id, room_no, cashier_id, customer_name, customer_phone, subtotal, discount, tax, total, status)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-    [order.order_no, order.order_type, order.table_id || null, order.room_no || null,
-     cashierId, order.customer_name || '', order.customer_phone || '',
-     order.subtotal, order.discount, order.tax, order.total, 'Paid']
-  );
-  const orderId = r.insertId;
-  for (const item of order.items) {
-    await pool.query(
-      `INSERT INTO order_items (order_id, product_id, product_name, price, gst_percent, qty, note)
-       VALUES (?,?,?,?,?,?,?)`,
-      [orderId, item.product_id, item.name, item.price, item.gst_percent, item.qty, item.note || '']
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [r] = await conn.query(
+      `INSERT INTO orders (order_no, order_type, table_id, room_no, cashier_id, customer_name, customer_phone, subtotal, discount, tax, total, status)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+      [order.order_no, order.order_type, order.table_id || null, order.room_no || null,
+       cashierId, order.customer_name || '', order.customer_phone || '',
+       order.subtotal, order.discount, order.tax, order.total, 'Paid']
     );
+    const orderId = r.insertId;
+    for (const item of order.items) {
+      await conn.query(
+        `INSERT INTO order_items (order_id, product_id, product_name, price, gst_percent, qty, note)
+         VALUES (?,?,?,?,?,?,?)`,
+        [orderId, item.product_id, item.name, item.price, item.gst_percent, item.qty, item.note || '']
+      );
+      if (item.product_id) {
+        await conn.query(
+          'UPDATE products SET stock_qty = GREATEST(0, COALESCE(stock_qty,0) - ?) WHERE id = ?',
+          [Number(item.qty) || 0, item.product_id]
+        );
+      }
+    }
+    await conn.query(
+      `INSERT INTO payments (order_id, method, amount) VALUES (?,?,?)`,
+      [orderId, order.pay_method, order.total]
+    );
+    await conn.commit();
+    return orderId;
+  } catch (e) {
+    await conn.rollback();
+    throw e;
+  } finally {
+    conn.release();
   }
-  await pool.query(
-    `INSERT INTO payments (order_id, method, amount) VALUES (?,?,?)`,
-    [orderId, order.pay_method, order.total]
-  );
-  return orderId;
 };
 
 exports.getAll = async (pool) => {
@@ -37,7 +53,26 @@ exports.getNextOrderNo = async (pool) => {
 };
 
 exports.cancel = async (pool, id) => {
-  await pool.query('UPDATE orders SET status=? WHERE id=?', ['Cancelled', id]);
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [[o]] = await conn.query('SELECT status FROM orders WHERE id=? FOR UPDATE', [id]);
+    if (o && o.status !== 'Cancelled') {
+      await conn.query('UPDATE orders SET status=? WHERE id=?', ['Cancelled', id]);
+      const [items] = await conn.query('SELECT product_id, qty FROM order_items WHERE order_id=?', [id]);
+      for (const it of items) {
+        if (it.product_id) {
+          await conn.query('UPDATE products SET stock_qty = COALESCE(stock_qty,0) + ? WHERE id=?', [Number(it.qty) || 0, it.product_id]);
+        }
+      }
+    }
+    await conn.commit();
+  } catch (e) {
+    await conn.rollback();
+    throw e;
+  } finally {
+    conn.release();
+  }
 };
 
 exports.cashierSummary = async (pool) => {

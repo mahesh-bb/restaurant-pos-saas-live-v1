@@ -1,8 +1,8 @@
 ﻿import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
 import api from '../api/axios';
 import './Home.css';
+import { Helmet } from 'react-helmet-async';
 
 
 const P = {
@@ -123,6 +123,16 @@ const FAQ = [
   ['Does it work for a cafe without tables?', 'Yes. Table management can be turned off for counter-only businesses, so the order screen stays simple.'],
 ];
 
+const FAQ_SCHEMA = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQ.map(([q, a]) => ({
+    '@type': 'Question',
+    name: q,
+    acceptedAnswer: { '@type': 'Answer', text: a },
+  })),
+};
+
 const TYPES = ['Restaurant', 'Cafe', 'Cloud kitchen', 'Food truck', 'Bakery', 'Ice cream parlour', 'Pub and bar'];
 const EMPTY = { name: '', phone: '', business_type: 'Restaurant', city: '', email: '', message: '' };
 
@@ -198,6 +208,13 @@ export default function Home() {
 
   return (
     <div className="home" id="top">
+      <Helmet>
+        <title>inprintorder: POS Billing Software for Restaurants, Cafes and Bakeries</title>
+        <meta name="description" content="inprintorder is cloud POS billing software for restaurants, cafes, cloud kitchens and bakeries. Take orders, print bills, manage products and see daily sales on any device." />
+        <link rel="canonical" href="https://inprintorder.com/" />
+        <script type="application/ld+json">{JSON.stringify(FAQ_SCHEMA)}</script>
+      </Helmet>
+
       {/* HEADER */}
       <header className={'hm-header' + (scrolled ? ' scrolled' : '')}>
         <div className="hm-header-in">
@@ -237,9 +254,9 @@ export default function Home() {
           <div className="hm-hero-copy">
             <span className="hm-pill">POS for restaurants, cafes, bakeries, bars and more</span>
             <h1 className="hm-h1">Restaurant POS Software for{" "}
-  <span>Restaurants, Cafes & Cloud Kitchens</span>
-</h1>
-            <p className="hm-lead">Billing that keeps up with your counter.Take orders, print thermal bills, and manage your menu and stock from one simple POS system.</p>
+              <span>Restaurants, Cafes &amp; Cloud Kitchens</span>
+            </h1>
+            <p className="hm-lead">Billing that keeps up with your counter. Take orders, print thermal bills, and manage your menu and stock from one simple POS system.</p>
             <div className="hm-cta">
               <a href="#enquiry" className="hm-btn hm-btn-solid hm-btn-lg">Get a free demo</a>
               <a href="#features" className="hm-btn hm-btn-outline hm-btn-lg">See features</a>
@@ -419,9 +436,9 @@ export default function Home() {
               <div key={q} className="hm-faq">
                 <button type="button" className="hm-faq-q" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>
                   <span>{q}</span>
-<span className="hm-faq-sg">
-  <Ic d={open === i ? 'M5 12h14' : 'M12 5v14M5 12h14'} s={16} w={2.6} />
-</span>
+                  <span className="hm-faq-sg">
+                    <Ic d={open === i ? 'M5 12h14' : 'M12 5v14M5 12h14'} s={16} w={2.6} />
+                  </span>
                 </button>
                 {open === i && <div className="hm-faq-a">{a}</div>}
               </div>

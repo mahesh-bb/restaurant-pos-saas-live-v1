@@ -8,6 +8,8 @@ router.post('/', c.create);
 router.put('/:id', c.update);
 router.delete('/:id', c.remove);
 router.patch('/:id/favorite', c.toggleFavorite);
+router.patch('/:id/stock', c.addStock);
+router.post('/stock-bulk', c.addStockMany);
 
 router.post('/upload-image', (req, res, next) => {
   upload.single('image')(req, res, function (err) {
