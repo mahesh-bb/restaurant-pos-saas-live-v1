@@ -108,6 +108,26 @@
 .pos .pos-btn.amber:hover{background:#E19A00}
 .pos .pos-btn:disabled{opacity:.5;cursor:not-allowed}
 
+.pos-lines-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #fff;          /* box no background color rakho, nahi to niche na items dekhashe */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6B5470;
+  border-bottom: 1px solid #e8dfe9;
+}
+.pos-lines-head .h-item  { flex: 1; }
+.pos-lines-head .h-qty   { width: 110px; text-align: center; }
+.pos-lines-head .h-price { width: 80px; text-align: right; }
+
 /* mobile bar */
 .pos-mbar{display:none}
 

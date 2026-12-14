@@ -39,7 +39,8 @@ exports.create = async (pool, cashierId, order) => {
 
 exports.getAll = async (pool) => {
   const [orders] = await pool.query(
-    `SELECT o.*, u.username as cashier_username, u.role as cashier_role
+    `SELECT o.*, u.username as cashier_username, u.role as cashier_role,
+            (SELECT GROUP_CONCAT(DISTINCT p.method) FROM payments p WHERE p.order_id = o.id) AS pay_method
      FROM orders o
      LEFT JOIN users u ON o.cashier_id = u.id
      ORDER BY o.created_at DESC LIMIT 1000`
@@ -89,7 +90,8 @@ exports.cashierSummary = async (pool) => {
 
 exports.getByCashier = async (pool, cashierId) => {
   const [rows] = await pool.query(
-    `SELECT o.*, u.username as cashier_username
+    `SELECT o.*, u.username as cashier_username,
+            (SELECT GROUP_CONCAT(DISTINCT p.method) FROM payments p WHERE p.order_id = o.id) AS pay_method
      FROM orders o
      LEFT JOIN users u ON o.cashier_id = u.id
      WHERE o.cashier_id = ?

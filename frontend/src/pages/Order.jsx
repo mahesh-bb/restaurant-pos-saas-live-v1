@@ -401,8 +401,18 @@ export default function Order() {
             </div>
           )}
 
-                    <div className="pos-lines">
+          <div className="pos-lines">
             {cart.length === 0 && <div className="pos-empty">Cart is empty</div>}
+
+            {/* Column header: Item | Qty | Price */}
+            {cart.length > 0 && (
+              <div className="pos-lines-head">
+                <span className="h-item">Item</span>
+                <span className="h-qty">Qty</span>
+                <span className="h-price">Price</span>
+              </div>
+            )}
+
             {cart.map(c => (
               <div key={c.product_id} className="pos-line">
                 <div className="pos-line-top">
@@ -471,7 +481,7 @@ export default function Order() {
         </div>
       )}
 
-            {bill && (
+      {bill && (
         <div className="modal-overlay" onClick={() => setBill(null)}>
           <div className="modal-box" onClick={e => e.stopPropagation()}>
             <div id="bill">

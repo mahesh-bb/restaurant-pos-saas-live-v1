@@ -29,5 +29,9 @@
 .db-pill.cancelled{background:#fdeaea;color:#b3261e}
 .db-xl{display:inline-flex;align-items:center;gap:6px;background:#1f7a3e;color:#fff;border:0;border-radius:6px;padding:7px 12px;font-size:13px;cursor:pointer;width:auto}
 .db-xl:hover{background:#18642f}
+.db-pay{padding:2px 10px;border-radius:12px;font-size:12px;background:#f1e9f2;color:#4B1E4D}
+.db-pay.upi{background:#e8f0fe;color:#1a4fa0}
+.db-pay.card{background:#fdf1dc;color:#8a5a0b}
+.db-pay.cash{background:#e6f4ea;color:#1e7a3c}
 @media (max-width:1024px){.db-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.db-row{grid-template-columns:1fr}}
 @media (max-width:520px){.db-stats{grid-template-columns:1fr}.db-bars{gap:6px}}

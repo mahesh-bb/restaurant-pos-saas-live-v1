@@ -47,8 +47,8 @@ export default function Dashboard() {
   const topCashier = Math.max(1, ...cashiers.map((c) => Number(c.total_sales)));
 
   const downloadExcel = () => {
-    const rows = [['Sr. No.', 'Invoice', 'Date & Time', 'Cashier', 'Type', 'Total', 'Status']].concat(
-      orders.map((o, i) => [i + 1, o.order_no, formatDateTime(o.created_at), o.cashier_username || o.cashier_id, o.order_type, Number(o.total).toFixed(2), o.status])
+        const rows = [['Sr. No.', 'Invoice', 'Date & Time', 'Cashier', 'Type', 'Payment', 'Total', 'Status']].concat(
+      orders.map((o, i) => [i + 1, o.order_no, formatDateTime(o.created_at), o.cashier_username || o.cashier_id, o.order_type, o.pay_method || '', Number(o.total).toFixed(2), o.status])
     );
     const csv = '\uFEFF' + rows.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
     const a = document.createElement('a');
@@ -64,6 +64,7 @@ export default function Dashboard() {
     { name: 'Date & Time', selector: (r) => r.created_at, sortable: true, cell: (r) => formatDateTime(r.created_at), grow: 1.3 },
     { name: 'Cashier', selector: (r) => r.cashier_username || r.cashier_id, sortable: true, cell: (r) => <span className="db-who"><FaUser /> {r.cashier_username || r.cashier_id}</span> },
     { name: 'Type', selector: (r) => r.order_type },
+    { name: 'Payment', selector: (r) => r.pay_method || '-', sortable: true, cell: (r) => <span className={'db-pay ' + String(r.pay_method || '').toLowerCase()}>{r.pay_method || '-'}</span> },
     { name: 'Total', selector: (r) => Number(r.total), sortable: true, cell: (r) => money(r.total) },
     { name: 'Status', selector: (r) => r.status, cell: (r) => <span className={'db-pill ' + String(r.status || '').toLowerCase()}>{r.status}</span> },
   ];

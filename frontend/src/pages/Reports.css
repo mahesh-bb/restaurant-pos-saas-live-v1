@@ -1,0 +1,60 @@
+.rp{display:flex;flex-direction:column;gap:16px}
+.rp-card,.rp-stat{background:#fff;border:1px solid #e3d9c8;border-radius:10px}
+.rp-card{padding:16px}
+.rp-err{background:#fdeaea;color:#b3261e;border:1px solid #f3c6c3;border-radius:8px;padding:10px 14px;font-size:14px}
+.rp-mu{font-size:12px;color:#8a7360;font-weight:400}
+
+.rp-filter{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 24px}
+.rp-quick{display:inline-flex;flex-wrap:wrap;gap:8px}
+.rp-quick button{background:#fff;color:#4B1E4D;border:1px solid #e3d9c8;border-radius:20px;padding:0 14px;height:36px;font-size:13px;cursor:pointer;width:auto}
+.rp-quick button:hover{border-color:#4B1E4D}
+.rp-quick button.on{background:#4B1E4D;border-color:#4B1E4D;color:#fff}
+.rp-dates{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-left:auto}
+.rp-f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#8a7360}
+.rp-f input{height:38px;border:1px solid #e3d9c8;border-radius:8px;padding:0 10px;background:#fff;color:#2A1230;font-size:14px;width:auto;min-height:0;margin:0}
+.rp-apply{height:38px;padding:0 22px;border:0;border-radius:8px;background:#F4A300;color:#2A1230;font-weight:700;font-size:14px;cursor:pointer;width:auto}
+.rp-apply:hover{background:#e29a00}
+.rp-apply:disabled{opacity:.6;cursor:default}
+.rp-range{flex-basis:100%;font-size:13px;color:#8a7360;display:flex;align-items:center;gap:8px}
+
+.rp-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.rp-stat{padding:14px 16px}
+.rp-stat.hot{background:#4B1E4D;border-color:#4B1E4D}
+.rp-stat-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#8a7360}
+.rp-stat-top i{display:flex;width:28px;height:28px;border-radius:8px;background:#F3E9F4;color:#4B1E4D;align-items:center;justify-content:center;font-size:13px}
+.rp-stat-val{font-size:22px;font-weight:700;color:#4B1E4D;margin-top:6px;overflow-wrap:anywhere}
+.rp-stat-sub{font-size:12px;color:#8a7360;margin-top:2px}
+.rp-stat.hot .rp-stat-top,.rp-stat.hot .rp-stat-sub{color:#E4D0E6}
+.rp-stat.hot .rp-stat-val{color:#fff}
+.rp-stat.hot .rp-stat-top i{background:#6B2E6E;color:#F4A300}
+
+.rp-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+.rp-row.eq{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.rp-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.rp-head h3{margin:0;font-size:16px;color:#2A1230}
+
+.rp-chart{display:flex;align-items:flex-end;height:230px;padding-top:6px}
+.rp-col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.rp-amt{font-size:11px;color:#8a7360}
+.rp-bar{display:block;width:100%;max-width:46px;background:#E4D0E6;border-radius:5px 5px 0 0}
+.rp-bar.best{background:#4B1E4D}
+.rp-lab{font-size:11px;color:#8a7360;white-space:nowrap}
+
+.rp-top{display:flex;align-items:center;gap:10px;margin-bottom:13px}
+.rp-rank{width:26px;height:26px;border-radius:50%;background:#F3E9F4;color:#4B1E4D;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
+.rp-rank.hi{background:#4B1E4D;color:#fff}
+.rp-mid{flex:1;min-width:0}
+.rp-name{font-size:13px;font-weight:600;color:#2A1230;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rp-track{height:6px;border-radius:3px;background:#f1e9f2;margin-top:5px}
+.rp-track i{display:block;height:6px;border-radius:3px;background:#4B1E4D}
+.rp-rev{font-size:13px;color:#2A1230}
+
+.rp-xl{display:inline-flex;align-items:center;gap:6px;background:#1f7a3e;color:#fff;border:0;border-radius:6px;padding:0 12px;height:32px;font-size:12px;cursor:pointer;width:auto}
+.rp-xl:hover{background:#18642f}
+.rp-xl:disabled{opacity:.45;cursor:default}
+.rp-sum{display:flex;justify-content:flex-end;gap:24px;padding:12px 4px 0;font-size:14px;color:#8a7360;border-top:1px solid #efe5d4;margin-top:8px}
+.rp-sum b{color:#4B1E4D}
+
+@media (max-width:1280px){.rp-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1024px){.rp-row,.rp-row.eq{grid-template-columns:1fr}.rp-dates{margin-left:0}}
+@media (max-width:600px){.rp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.rp-stat-val{font-size:18px}}
